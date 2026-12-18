@@ -1,4 +1,4 @@
-# i-SiLU no Gemmini: YOLOv5n com ativação no acelerador
+# i-SiLU no Gemmini: YOLOv5n com a ativação no acelerador
 
 Projeto de iniciação científica (UFRGS). Roda a ativação SiLU da YOLOv5n no acelerador
 [Gemmini](https://github.com/ucb-bar/gemmini) **sem mudar o hardware**, reaproveitando o
@@ -13,14 +13,16 @@ O i-GELU do Gemmini calcula, sobre o acumulador `q` (escala `S`):
 
 com `qb = -c/S` e `qc = 1/(alfa*S^2)`. Em números reais, isso é `x * (1 + L(x)) / 2`, onde
 `L` é uma parábola cortada. Com `c = 4,93` e `alfa = -0,0310`, a mesma conta aproxima a SiLU
-(erro máximo de 0,039 em relação à SiLU). A SiLU vira um apelido de software (`ISILU`) para o
-modo IGELU (código 3) com constantes novas.
+(erro máximo de 0,039). A SiLU vira um apelido de software (`ISILU`) para o modo IGELU
+(código 3) com constantes novas: nada muda no Spike nem no RTL.
 
 Na convolução, a conta final estoura INT32 para as escalas reais do acumulador (~1e-4). Por
-isso a i-SiLU é aplicada em **dois passos**: a conv sai em INT8 (escala da pré-ativação) e
+isso a i-SiLU é aplicada em **dois passos**: a conv sai em INT8 (escala da pré-ativação), e
 esse INT8 volta ao acumulador e sai pelo `mvout` com a i-SiLU (|q| <= 127, cabe em INT32).
 
-## Resultados (YOLOv5n, coco128)
+## Resultados
+
+YOLOv5n no coco128 (128 imagens, 640x640):
 
 | Configuração | mAP50 | mAP50-95 |
 |---|---|---|
@@ -29,53 +31,145 @@ esse INT8 volta ao acumulador e sai pelo `mvout` com a i-SiLU (|q| <= 127, cabe 
 | i-SiLU em dois passos, rede toda em INT8/INT32 | 0,407 | 0,246 |
 | i-SiLU em um passo (estoura INT32) | 0,000 | 0,000 |
 
-No Spike, a YOLOv5n inteira (imagem 320x320) dá resultado **bit a bit igual** ao modelo
-NumPy: 86 de 86 tensores e as mesmas detecções.
+No Spike, a YOLOv5n inteira (bus.jpg, 320x320) dá resultado **bit a bit igual** ao modelo
+NumPy: 86 de 86 tensores e as mesmas detecções. Detalhes em `resultados_y2.txt` e
+`resultados_y3.txt`.
 
 ## Onde está cada parte
 
-Esta pasta (`isilu/`) fica dentro do fork
-[r2f21822/gemmini-rocc-tests](https://github.com/r2f21822/gemmini-rocc-tests), branch
-`isilu-yolo`, feito a partir do `ucb-bar/gemmini-rocc-tests` (base `7ac28e7`). No mesmo fork:
+Esta pasta (`isilu/`) fica no fork
+[r2f21822/gemmini-rocc-tests](https://github.com/r2f21822/gemmini-rocc-tests/tree/isilu-yolo),
+branch `isilu-yolo`, feito a partir do `ucb-bar/gemmini-rocc-tests` (commit `7ac28e7`). No
+mesmo fork:
 
 - `include/gemmini.h`: a i-SiLU (`ISILU`, `isilu_consts`, `tiled_conv_auto_isilu`,
   `tiled_isilu_auto`, `tiled_conv_auto_isilu2`) e a sigmoide (`ISIGMOID`, código 5);
-- `bareMetalC/`: os testes (`tiled_matmul_ws_isilu`, `isilu_acc`, `conv_isilu`, `conv_isilu2`,
-  `tiled_matmul_ws_isigmoid`, `tiled_matmul_ws_igelu_spike`) e o `yolov5n.c` gerado, com o
-  `yolo_cpu.h`.
+- `bareMetalC/`: os testes e a YOLO:
 
-Em outro fork:
-- [r2f21822/libgemmini](https://github.com/r2f21822/libgemmini): fork do
-  `ucb-bar/libgemmini` (base `ea8f7ed`) com a ativação sigmoide (código 5) no modelo do Spike.
+| Teste | O que confere |
+|---|---|
+| `tiled_matmul_ws_isilu` | matmul + i-SiLU, Gemmini contra CPU |
+| `isilu_acc` | a i-SiLU sozinha, nos 4096 valores de q de -2048 a 2047 |
+| `conv_isilu` | conv + i-SiLU (um passo), três formatos de conv da YOLOv5n |
+| `conv_isilu2` | conv + i-SiLU em dois passos com escalas realistas; mostra o estouro de um passo |
+| `tiled_matmul_ws_isigmoid` | matmul + sigmoide (código 5, precisa do fork do libgemmini) |
+| `tiled_matmul_ws_igelu_spike` | o i-GELU original no Spike (o teste original sai sem testar) |
+| `yolov5n` | a YOLOv5n inteira (`yolov5n.c` + `yolo_cpu.h` + `yolov5n_params.h` gerado) |
+
+Em outro fork,
+[r2f21822/libgemmini](https://github.com/r2f21822/libgemmini/tree/isigmoid-spike), branch
+`isigmoid-spike` (a partir do `ucb-bar/libgemmini`, commit `ea8f7ed`), está a ativação sigmoide
+(código 5) no modelo do Gemmini para o Spike. A i-SiLU não precisa dele.
 
 Nesta pasta:
 
 | Arquivo | O que faz |
 |---|---|
 | `isilu.py` | modelo NumPy da ativação do Gemmini (i-GELU / i-SiLU), bit a bit |
-| `isilu_torch.py` | i-SiLU em PyTorch, para medir o mAP (`ISILU=1 python val.py ...`) |
+| `isilu_torch.py` | i-SiLU em PyTorch, para medir o mAP |
 | `compara_spike.py` | compara a saída do teste `isilu_acc` no Spike com o modelo NumPy |
 | `yolo_int.py` | YOLOv5n inteira do jeito do Gemmini: calibração, mAP, teste e gerador do C |
-| `yolo_cpu.h` | partes da YOLO na CPU (max-pool, upsample, concat, cabeça e NMS) |
 | `compara_yolo.py` | compara a saída da YOLO no Spike com o modelo NumPy |
 | `inspeciona_pt.py` | mostra como um `.pt` da YOLOv5 foi salvo/quantizado |
-| `val_py.patch` | linhas acrescentadas ao `val.py` da YOLOv5 (`ISILU=1` e `QINT=...`); aplique com `git apply` |
+| `val_py.patch` | linhas acrescentadas ao `val.py` da YOLOv5 (`ISILU=1` e `QINT=...`) |
 
-## Como reproduzir
+## Como rodar a YOLO com a i-SiLU
 
-Requer o [Chipyard](https://github.com/ucb-bar/chipyard) com o Gemmini (commit `b82d49c`,
-anterior ao MxGemmini), os dois forks e o [YOLOv5](https://github.com/ultralytics/yolov5)
-em `~/yolov5`, com o `val_py.patch` aplicado. Os comandos abaixo supõem esta pasta copiada
-para `~/isilu`.
+São quatro etapas. Quem já tem o Chipyard com o Gemmini instalado começa na etapa 2.
 
+### 1. Chipyard e Gemmini (versão anterior ao MxGemmini)
+
+Siga a instalação do [Chipyard](https://chipyard.readthedocs.io) (conda + `build-setup.sh`;
+o passo do FireMarshal pode ser pulado). Depois, fixe o Gemmini no commit usado aqui. A branch
+`master` atual do Gemmini é o MxGemmini, que não serve: **não faça `git pull` nele**.
+
+    git clone https://github.com/ucb-bar/chipyard.git ~/chipyard
+    cd ~/chipyard
+    ./build-setup.sh riscv-tools
+    source env.sh
+    cd generators/gemmini
+    git checkout b82d49c
+    git submodule update --init --recursive
+
+Em todo terminal novo, rode `source ~/chipyard/env.sh` antes de compilar ou de usar o Spike.
+
+### 2. Trocar os dois submódulos pelos forks
+
+    cd ~/chipyard/generators/gemmini/software/gemmini-rocc-tests
+    git remote add rafa https://github.com/r2f21822/gemmini-rocc-tests.git
+    git fetch rafa
+    git checkout -b isilu-yolo rafa/isilu-yolo
+
+    cd ../libgemmini
+    git remote add rafa https://github.com/r2f21822/libgemmini.git
+    git fetch rafa
+    git checkout -b isigmoid-spike rafa/isigmoid-spike
+    make install          # reinstala o plugin do Gemmini no Spike (libgemmini.so)
+
+Para conferir, compile e rode os testes:
+
+    cd ../gemmini-rocc-tests
+    ./build.sh
+    cd build/bareMetalC
+    for t in tiled_matmul_ws_igelu_spike tiled_matmul_ws_isilu isilu_acc conv_isilu conv_isilu2 tiled_matmul_ws_isigmoid; do
+      spike --extension=gemmini ${t}-baremetal > $t.log 2>&1; echo "$t saida $?"
+    done
+
+Todos devem terminar com `saida 0`. (O `yolov5n` ainda não compila: falta o
+`yolov5n_params.h`, gerado na etapa 4.)
+
+### 3. YOLOv5 e o ambiente Python
+
+Use um ambiente conda separado do Chipyard:
+
+    git clone https://github.com/ultralytics/yolov5.git ~/yolov5
     cd ~/yolov5
-    python ~/isilu/yolo_int.py calibra                       # escalas -> yolov5n_q.pt
-    python ~/isilu/yolo_int.py gera --imgsz 320              # yolov5n_params.h, yolov5n.c
-    # copie os arquivos gerados para gemmini-rocc-tests/bareMetalC/, compile e rode:
-    spike --extension=gemmini yolov5n-baremetal > yolov5n.log
-    python ~/isilu/compara_yolo.py yolov5n.log ~/isilu/gerado/yolov5n_esperado.txt
+    git apply ~/chipyard/generators/gemmini/software/gemmini-rocc-tests/isilu/val_py.patch
+    conda create -n yolo python=3.11
+    conda activate yolo
+    pip install -r requirements.txt
+    cp -r ~/chipyard/generators/gemmini/software/gemmini-rocc-tests/isilu ~/isilu
 
-O `yolov5n_params.h` (pesos da YOLOv5) não está no repositório: ele é gerado pelo `gera`.
+Os comandos a seguir supõem os scripts em `~/isilu` e a YOLOv5 em `~/yolov5`. Os pesos
+`yolov5n.pt` e o coco128 são baixados sozinhos na primeira execução.
+
+### 4. Gerar a YOLO, compilar e rodar no Spike
+
+No ambiente `yolo`, dentro de `~/yolov5`:
+
+    python ~/isilu/yolo_int.py calibra                  # escalas -> ~/isilu/yolov5n_q.pt
+    python ~/isilu/yolo_int.py testa --camadas          # confere numa imagem (opcional)
+    python ~/isilu/yolo_int.py gera --img data/images/bus.jpg --imgsz 320
+
+O `gera` escreve em `~/isilu/gerado/` o `yolov5n_params.h` (imagem, pesos INT8, bias INT32 e
+buffers), o `yolov5n.c` e o `yolov5n_esperado.txt` (o que o modelo NumPy calcula). Depois, no
+ambiente do Chipyard:
+
+    source ~/chipyard/env.sh
+    cd ~/chipyard/generators/gemmini/software/gemmini-rocc-tests
+    cp ~/isilu/gerado/yolov5n_params.h ~/isilu/gerado/yolov5n.c bareMetalC/
+    ./build.sh
+    cd build/bareMetalC
+    spike --extension=gemmini yolov5n-baremetal > yolov5n.log
+    python3 ~/isilu/compara_yolo.py yolov5n.log ~/isilu/gerado/yolov5n_esperado.txt
+
+O esperado é `Spike == modelo NumPy: SIM`. Para usar outra imagem ou 640x640, mude `--img` e
+`--imgsz` no `gera` e repita a etapa 4. Os ciclos que o `yolov5n` imprime são contados pelo
+Spike e não medem o tempo real do Gemmini; para isso, é preciso o Verilator com
+`has_normalizations = true`.
+
+### Medir o mAP (opcional)
+
+No ambiente `yolo`, dentro de `~/yolov5` (com o `val_py.patch` aplicado):
+
+    python val.py --weights yolov5n.pt --data coco128.yaml --img 640                 # SiLU original
+    ISILU=1 python val.py --weights yolov5n.pt --data coco128.yaml --img 640         # i-SiLU em float
+    for m in float float_isilu duas uma; do
+      QINT=~/isilu/yolov5n_q.pt QMODO=$m python val.py --weights yolov5n.pt --data coco128.yaml --img 640 --batch-size 8
+    done
+
+Os modos do `QMODO` estão descritos no começo do `yolo_int.py`. O modo `duas` é o que roda no
+Gemmini.
 
 ## Créditos
 
@@ -86,7 +180,7 @@ O `yolov5n_params.h` (pesos da YOLOv5) não está no repositório: ele é gerado
 - **I-BERT** (i-GELU inteiro): S. Kim et al., "I-BERT: Integer-only BERT Quantization",
   ICML 2021.
 - **YOLOv5**: Ultralytics, `ultralytics/yolov5` (AGPL-3.0). Os pesos `yolov5n.pt` são da
-  Ultralytics.
+  Ultralytics e não estão neste repositório.
 - A quantização por camada com escala por MSE parte do `ptq_yolov5n.py` usado na versão
   anterior do projeto.
 
