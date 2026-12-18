@@ -76,7 +76,31 @@
 #define IGELU 3
 #define SOFTMAX 4
 
+//novas constantes da silu
+//definido como 8, instruções de hardware vao de 0 a 7, para nao ocupar colocar 8, existe apenas em software
+#define ISILU 8
+#define ISILU_C     4.93
+#define ISILU_ALPHA (-0.0310)
+
+#define ISIGMOID 5 
+#define ISIGMOID_C     4.21     
+#define ISIGMOID_ALPHA (-0.0546) 
+
+static void isigmoid_consts(acc_scale_t S, acc_t * qb, acc_t * qc) {
+  *qb = -ISIGMOID_C / S;
+  *qc = 1.0 / (ISIGMOID_ALPHA * S * S);
+}
+
+static void isilu_consts(acc_scale_t S, acc_t * qb, acc_t * qc) {
+  *qb = -ISILU_C / (double)S;
+  *qc = 1.0 / (ISILU_ALPHA * (double)S * (double)S);
+}
+static acc_scale_t conv_bert_scale = 0;
 #ifdef ELEM_T_IS_FLOAT
+
+// Uma única função calcula qb e qc, para o Gemmini e para a referência de CPU.
+
+
 static elem_t elem_t_bits_to_elem_t(elem_t_bits x) {
     union {
         elem_t_bits b;
@@ -753,13 +777,18 @@ static void tiled_matmul_outer(size_t dim_I, size_t dim_J, size_t dim_K,
   }
 
   const size_t sizeof_D = low_D ? sizeof(elem_t) : sizeof(acc_t) ;
+  
   const size_t sizeof_C = full_C ? sizeof(acc_t) : sizeof(elem_t);
-
+  const bool isilu = (act == ISILU);
+  if (isilu) act = IGELU;
   gemmini_extended_config_ex(dataflow, act & 3, 0, 1, a_transpose, b_transpose);
   gemmini_extended_config_st(stride_C * sizeof_C, act & 3, scale);
   gemmini_extended3_config_ld(stride_A * sizeof(elem_t), A_scale_factor, false, 0);
   gemmini_extended3_config_ld(stride_B * sizeof(elem_t), B_scale_factor, false, 1)
   gemmini_extended3_config_ld(repeating_bias ? 0 : (stride_D * sizeof_D), D_scale_factor, low_D, 2);
+  
+    // se for uma silu age como igelu
+
 
   if (act == IGELU) {
     const acc_scale_t sqrt_2 = 1.41421356237;
@@ -771,7 +800,19 @@ static void tiled_matmul_outer(size_t dim_I, size_t dim_J, size_t dim_K,
 
     gemmini_config_norm(0, 0, 0, 0, 0, qb, qc);
   }
-
+  if (isilu){
+  ///gelu com outras constantes
+  
+    acc_t qb, qc;
+    isilu_consts(bert_scale, &qb, &qc);
+    gemmini_config_norm(0, 0, 0, 0, 0, qb, qc); 
+  
+  }
+  if (act == ISIGMOID) {
+    acc_t qb, qc;
+    isigmoid_consts(bert_scale, &qb, &qc);
+    gemmini_config_norm(0, 0, 0, 1, 0, qb, qc);   // 4.º argumento: act_msb = 1
+  }
   if (act == SOFTMAX) {
     const scale_t a = 0.3585;
     const scale_t b = 1.353;
@@ -877,16 +918,22 @@ static acc_t int_sqrt(acc_t n) {
 
 static elem_t scale_and_sat(acc_t x, int act, acc_scale_t scale, acc_scale_t bert_scale) {
   // Apply I-GELU if needed
-  if (act == IGELU) {
+  if (act == IGELU || act == ISILU) {
+  acc_t qb, qc, q1;
+
+    if (act==ISILU){
+      isilu_consts(bert_scale, &qb, &qc);
+      q1=qc;
+    }else{
     const acc_scale_t sqrt_2 = 1.41421356237;
 
     const acc_scale_t S = bert_scale;
 
     const acc_scale_t S_erf = (-0.2888 * (S/sqrt_2)*(S/sqrt_2));
-    const acc_t q1 = 1 / S_erf;
-    const acc_t qb = -1.769 / (S / sqrt_2);
-    const acc_t qc = 1.0 / (-0.2888 * (S / sqrt_2) * (S / sqrt_2));
-
+    q1 = 1 / S_erf;
+    qb = -1.769 / (S / sqrt_2);
+    qc = 1.0 / (-0.2888 * (S / sqrt_2) * (S / sqrt_2));
+}
     const acc_t q = x;
 
     const acc_t q_sign = q < 0 ? -1 : 1;
@@ -895,6 +942,19 @@ static elem_t scale_and_sat(acc_t x, int act, acc_scale_t scale, acc_scale_t ber
     const acc_t q_erf = q_sign * q_poly;
 
     x = q * (q_erf + q1);
+  }
+    if (act == ISIGMOID) {
+    //msma cona de apply isgimoid
+    acc_t qb, qc;
+    isigmoid_consts(bert_scale, &qb, &qc);
+
+    const acc_t q = x;
+    const acc_t q_sign = q < 0 ? -1 : 1;
+    const acc_t q_clipped = abs(q) > (-qb) ? (-qb) : abs(q);
+    const acc_t q_poly = (q_clipped + qb)*(q_clipped + qb) + qc;
+    const acc_t q_erf = q_sign * q_poly;
+
+    x = q_erf + qc;
   }
 
   // Scale value down and round it
@@ -1124,6 +1184,7 @@ static void matmul_cpu(bool transA, bool transB, size_t DIM_I, size_t DIM_J, siz
 
 // General matmul which can be run with different dataflows, or on the CPU
 enum tiled_matmul_type_t {OS, WS, CPU}; // TODO rename this so it's name also applies to convs
+
 
 // This function runs a tiled matrix mulctiplication, with hardcoded tiling
 // factors
@@ -1926,7 +1987,7 @@ static void conv_cpu_without_pool(
             out = output + (orow * out_col_dim * batch_size + ocol * batch_size + b) * out_channels + och;
           }
 
-          *out = scale_and_sat(opixel, act, scale, 0);
+          *out = scale_and_sat(opixel, act, scale, conv_bert_scale);
         }
       }
     }
@@ -1973,7 +2034,7 @@ static void conv_dw_cpu_without_pool(
 
           elem_t *out = output + (b * out_row_dim * out_col_dim + orow * out_col_dim + ocol) * channels + ch;
 
-          *out = scale_and_sat(opixel, act, scale, 0);
+          *out = scale_and_sat(opixel, act, scale, conv_bert_scale);
         }
       }
     }
@@ -2077,7 +2138,7 @@ static void conv_cpu(
                   }
                 }
 
-                opixel = scale_and_sat(opixel, act, scale, 0);
+                opixel = scale_and_sat(opixel, act, scale, conv_bert_scale);
                 if (!running_max_initialized || opixel > running_max) {
                   running_max = opixel;
                   running_max_initialized = true;
@@ -2170,7 +2231,7 @@ static void conv_dw_cpu(
                   }
                 }
 
-                opixel = scale_and_sat(opixel, act, scale, 0);
+                opixel = scale_and_sat(opixel, act, scale, conv_bert_scale);
                 if (!running_max_initialized || opixel > running_max) {
                   running_max = opixel;
                   running_max_initialized = true;
@@ -2311,7 +2372,25 @@ static void tiled_conv(
     const size_t st_dram_stride = trans_output_1203 ?
         batch_size * out_channels * sizeof(elem_t) :
         out_stride * sizeof(elem_t);
+    // i-SiLU: o hardware roda o modo IGELU (3), com as constantes da SiLU
+    const bool isilu = (act == ISILU);
+    if (isilu) {
+#ifdef GEMMINI_ASSERTIONS
+        if (!no_pool) {
+            printf("ISILU com pooling na mesma chamada nao e suportado (o Spike nao aplica o i-GELU no caminho de pooling)\n");
+            exit(1);
+        }
+#endif
+        act = IGELU;
+    }
+
     gemmini_extended_config_st(st_dram_stride, act, scale);
+
+    if (isilu) {
+        acc_t qb, qc;
+        isilu_consts(conv_bert_scale, &qb, &qc);
+        gemmini_config_norm(0, 0, 0, 0, 0, qb, qc);   // act_msb = 0: continua codigo 3
+    }
 
     gemmini_extended3_config_ex(WEIGHT_STATIONARY, 0, 0, 0, input_dilation, stride >> downsample, trans_input_3120, trans_weight_0132, false);
 
@@ -2890,6 +2969,112 @@ _STATIC void tiled_conv_auto(
         act, scale, pool_size, pool_stride, pool_padding,
         tiled_conv_type);
 
+}
+
+static void tiled_conv_auto_isilu(
+        int batch_size, int in_row_dim, int in_col_dim, int in_channels,
+        int out_channels, int out_row_dim, int out_col_dim,
+        int stride, int padding, int kernel_dim,
+
+        const elem_t * input,
+        const elem_t * weights,
+        const acc_t * bias,
+        elem_t * output,
+
+        acc_scale_t scale, acc_scale_t isilu_S,
+
+        enum tiled_matmul_type_t tiled_conv_type) {
+
+    conv_bert_scale = isilu_S;
+
+    tiled_conv_auto(
+        batch_size, in_row_dim, in_col_dim, in_channels,
+        out_channels, out_row_dim, out_col_dim,
+        stride, 1, 1, padding, kernel_dim,
+        false, false, false, false, false,
+        input, weights, bias, output,
+        ISILU, scale, 1, 0, 0,
+        tiled_conv_type);
+
+    conv_bert_scale = 0;
+}
+
+
+// i-SiLU sobre uma matriz INT8 ja na memoria (I linhas x J colunas, linhas contiguas).
+// Le cada bloco de volta para o acumulador (mvin "shrunk": INT8 -> acumulador) e tira com
+// mvout no modo IGELU, com as constantes da SiLU para a escala S da entrada.
+// Como |q| <= 127, a conta q*(q_erf+qc) cabe em INT32 (no acumulador da conv, nao cabe).
+static void tiled_isilu_auto(size_t I, size_t J,
+        const elem_t * input, elem_t * output,
+        acc_scale_t S, acc_scale_t scale,
+        enum tiled_matmul_type_t type) {
+
+    if (type == CPU) {
+        for (size_t i = 0; i < I * J; i++)
+            output[i] = scale_and_sat(input[i], ISILU, scale, S);
+        return;
+    }
+
+    acc_t qb, qc;
+    isilu_consts(S, &qb, &qc);
+
+    gemmini_extended3_config_ld(J * sizeof(elem_t), MVIN_SCALE_IDENTITY, true, 0);
+    gemmini_config_ex(0, 0, 0);
+    gemmini_extended_config_st(J * sizeof(elem_t), IGELU, scale);  // primeiro o config_st...
+    gemmini_config_norm(0, 0, 0, 0, 0, qb, qc);                     // ...depois qb e qc
+
+    const uint32_t acc_addr = 1 << (ADDR_LEN - 1);
+    const size_t n_blocos = (ACC_ROWS / DIM) / 2;   // alterna entre alguns blocos do acumulador
+    size_t k = 0;
+    for (size_t i = 0; i < I; i += DIM) {
+        const size_t rows = I - i < DIM ? I - i : DIM;
+        for (size_t j = 0; j < J; j += DIM) {
+            const size_t cols = J - j < DIM ? J - j : DIM;
+            const uint32_t addr = acc_addr + (k % n_blocos) * DIM;
+            gemmini_extended_mvin(input + i * J + j, addr, cols, rows);
+            gemmini_extended_mvout(output + i * J + j, addr, cols, rows);
+            k++;
+        }
+    }
+    gemmini_fence();
+    // volta o mvin 0 ao normal (sem "shrunk"), para nao afetar as proximas chamadas
+    gemmini_extended3_config_ld(0, MVIN_SCALE_IDENTITY, false, 0);
+}
+
+// Convolucao + i-SiLU em dois passos (projeto YOLO, tarefa Y3):
+//   1) conv sem ativacao, reescalada para INT8 em mid (escala s_mid da pre-ativacao):
+//      conv_scale = (s_in * w_sc) / s_mid
+//   2) i-SiLU sobre mid (tiled_isilu_auto), com isilu_scale = alfa * s_mid^3 / (2 * s_out)
+// mid e um buffer temporario do mesmo tamanho da saida.
+static void tiled_conv_auto_isilu2(
+        int batch_size, int in_row_dim, int in_col_dim, int in_channels,
+        int out_channels, int out_row_dim, int out_col_dim,
+        int stride, int padding, int kernel_dim,
+
+        const elem_t * input,
+        const elem_t * weights,
+        const acc_t * bias,
+        elem_t * mid,
+        elem_t * output,
+
+        acc_scale_t conv_scale, acc_scale_t s_mid, acc_scale_t isilu_scale,
+
+        enum tiled_matmul_type_t tiled_conv_type) {
+
+    tiled_conv_auto(
+        batch_size, in_row_dim, in_col_dim, in_channels,
+        out_channels, out_row_dim, out_col_dim,
+        stride, 1, 1, padding, kernel_dim,
+        false, false, false, false, false,
+        input, weights, bias, mid,
+        NO_ACTIVATION, conv_scale, 1, 0, 0,
+        tiled_conv_type);
+
+    if (tiled_conv_type != CPU)
+        gemmini_fence();
+
+    tiled_isilu_auto((size_t)batch_size * out_row_dim * out_col_dim, out_channels,
+        mid, output, s_mid, isilu_scale, tiled_conv_type);
 }
 
 // This function is for a convolution with kernel_dim=1, stride==2, padding=0, and no pooling

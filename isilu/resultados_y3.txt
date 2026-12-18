@@ -1,0 +1,20 @@
+# Y3 — YOLOv5n no Spike, bus.jpg 320x320
+T 24.d2 -1352050 -170039938
+D 0 812 534 1236 1029 2587
+D 0 601 1038 1163 1450 2517
+deteccoes: 2
+ciclos: total 19568000
+  conv (Gemmini)          2328108
+  i-SiLU (Gemmini, mvout) 233595
+  somas residuais         2335
+  concat/maxpool/upsample 16323131
+  cabeca + NMS (CPU)      680831
+Gemmini extension configured with:
+    dim = 16
+Tensores: 86 de 86 iguais bit a bit
+
+Deteccoes: Spike 2, NumPy 2
+  classe  0: conf NumPy 0.812 Spike 0.812, IoU 1.000
+  classe  0: conf NumPy 0.601 Spike 0.601, IoU 1.000
+
+Spike == modelo NumPy: SIM

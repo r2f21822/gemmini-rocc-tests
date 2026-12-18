@@ -1,0 +1,16 @@
+# Y2 — Thu Dec 17 12:04:16 PM -03 2026
+gemmini-rocc-tests: 7ac28e7 (branch )
+libgemmini: ea8f7ed
+tiled_matmul_ws_igelu_spike saída 0
+tiled_matmul_ws_isigmoid saída 0
+tiled_matmul_ws_isilu saída 0
+isilu_acc saída 0
+CONSTS -24 -806
+Primeiros valores (Gemmini/CPU): 3/3 -4/-4 -1/-1 -4/-4 -4/-4 6/6 3/3 -4/-4
+CONSTS -493 -322580
+Diferencas Gemmini x CPU: 0 de 4096
+Constantes: Spike qb=-493 qc=-322580   NumPy qb=-493 qc=-322580   iguais
+Valores comparados: 4096 (q de -2048 a 2047), estouros INT32 no modelo: 0
+Saídas diferentes: 0
+
+Spike == modelo NumPy, bit a bit: SIM
