@@ -158,18 +158,6 @@ O esperado é `Spike == modelo NumPy: SIM`. Para usar outra imagem ou 640x640, m
 Spike e não medem o tempo real do Gemmini; para isso, é preciso o Verilator com
 `has_normalizations = true`.
 
-### Medir o mAP (opcional)
-
-No ambiente `yolo`, dentro de `~/yolov5` (com o `val_py.patch` aplicado):
-
-    python val.py --weights yolov5n.pt --data coco128.yaml --img 640                 # SiLU original
-    ISILU=1 python val.py --weights yolov5n.pt --data coco128.yaml --img 640         # i-SiLU em float
-    for m in float float_isilu duas uma; do
-      QINT=~/isilu/yolov5n_q.pt QMODO=$m python val.py --weights yolov5n.pt --data coco128.yaml --img 640 --batch-size 8
-    done
-
-Os modos do `QMODO` estão descritos no começo do `yolo_int.py`. O modo `duas` é o que roda no
-Gemmini.
 
 ## Créditos
 
