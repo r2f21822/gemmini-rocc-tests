@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """yolo_int.py — YOLOv5n inteira (INT8/INT32) do jeito do Gemmini, com i-SiLU (tarefa Y3).
 
-Quatro usos:
+Cinco usos:
 
 1) Calibrar (uma vez; gera o plano de quantização ~/isilu/yolov5n_q.pt):
        cd ~/yolov5
@@ -12,6 +12,9 @@ Quatro usos:
 
 4) Gerar o programa C para o Spike (yolov5n_params.h, yolov5n.c, yolov5n_esperado.txt):
        python ~/isilu/yolo_int.py gera --img data/images/bus.jpg --imgsz 320
+
+5) Lote para o Spike (várias imagens num programa só, rodando sob o pk):
+       python ~/isilu/yolo_int.py lote --n 128 --imgsz 640
 
 3) Medir o mAP com o val.py (ver as linhas a acrescentar no val.py, no fim deste arquivo):
        QINT=~/isilu/yolov5n_q.pt QMODO=duas python val.py --weights yolov5n.pt \
@@ -364,10 +367,12 @@ class Percurso:
             self.detect.m = nn.ModuleList([nn.Identity() for _ in m.m])
             self.detect.eval()
         saidas = []
+        self.saidas_int = []       # as 3 saídas INT8 da cabeça (NCHW), para o lote
         for k, (x, conv) in enumerate(zip(xs, m.m)):
             y = self.conv(conv, x, f"{i}.d{k}", ativa=False)
             if self.inteiro:
                 q, s = y
+                self.saidas_int.append(q)
                 if self.programa is not None:
                     self.programa.append({"op": "saida", "nome": f"{i}.d{k}", "scale": f32(s),
                                           "c": q.shape[1], "h": q.shape[2], "w": q.shape[3],
@@ -580,7 +585,7 @@ def gera(args):
     h = ["// Gerado por yolo_int.py gera. Nao edite.", "#ifndef YOLOV5N_PARAMS_H", "#define YOLOV5N_PARAMS_H", "",
          '#include "include/gemmini_params.h"', ""]
     h.append(f"// imagem {args.img}, {args.imgsz}x{args.imgsz}, q = round(pixel/255*127)")
-    h.append(vetor_c("elem_t", cid("img"), nhwc(p.tensores["img"])))
+    h.append(vetor_c("elem_t", cid("img"), nhwc(p.tensores["img"]), const=False))  # lote: sobrescrita
     for nome, (wc, bc) in p.pesos_c.items():
         h.append(vetor_c("elem_t", "w_" + cid(nome)[2:], wc))
         h.append(vetor_c("acc_t", "b_" + cid(nome)[2:], bc, alinhar="row_align_acc(1)"))
@@ -603,9 +608,12 @@ def gera(args):
          "#include <stdint.h>", "#include <stddef.h>", "#include <stdio.h>", "#include <stdlib.h>",
          '#include "include/gemmini_testutils.h"', '#include "yolov5n_params.h"', '#include "yolo_cpu.h"', "",
          "#ifndef CHECKSUMS", "#define CHECKSUMS 1", "#endif",
-         "#if CHECKSUMS", "#define CK(nome, x, n) checksum(nome, x, n)", "#else", "#define CK(nome, x, n)", "#endif", "",
-         "int main() {", "  gemmini_flush(0);",
-         "  uint64_t t0, t1, c_conv = 0, c_isilu = 0, c_soma = 0, c_cpu = 0, c_cabeca = 0;",
+         "static int ck_ligado = CHECKSUMS;",
+         "#define CK(nome, x, n) do { if (ck_ligado) checksum(nome, x, n); } while (0)", "",
+         "static uint64_t c_conv = 0, c_isilu = 0, c_soma = 0, c_cpu = 0, c_cabeca = 0;", "",
+         "// A rede inteira, da imagem (t_img) ate as 3 saidas da cabeca",
+         "static void rede(void) {",
+         "  uint64_t t0, t1;",
          f'  CK("img", {cid("img")}, {p.tensores["img"].size});']
     niveis = []
     for op in ops:
@@ -661,7 +669,60 @@ def gera(args):
             nome = op["out"]
             c.append(f'  CK("{nome}", {cid(nome)}, {p.tensores[nome].size});')
 
+    c.append("}")
     c.append("")
+    n_img = p.tensores["img"].size
+    c.append("#ifdef __linux__")
+    c.append("// Sob o pk, a memoria e virtual e as paginas dos vetores so existem depois do primeiro acesso")
+    c.append("// da CPU. Se o primeiro acesso for do Gemmini, a instrucao dele e interrompida e refeita, e")
+    c.append("// uma conv pode acumular duas vezes. Por isso, antes do lote, a CPU toca todas as paginas")
+    c.append("// (no Linux, os testes do Gemmini fazem o mesmo com mlockall).")
+    c.append("static void toca_memoria(void) {")
+    c.append("  volatile long long soma = 0;")
+    vetores_rw = [(cid(n), p.tensores[n].size) for n in produzidos] + [("t_mid", n_mid), (cid("img"), p.tensores["img"].size)]
+    for nome_v, n in vetores_rw:
+        c.append(f"  for (size_t i = 0; i < {n}; i += 4096) ((volatile elem_t *){nome_v})[i] = 0;")
+        c.append(f"  ((volatile elem_t *){nome_v})[{n - 1}] = 0;")
+    for nome_conv, (wc, bc) in p.pesos_c.items():
+        base = cid(nome_conv)[2:]
+        c.append(f"  for (size_t i = 0; i < {wc.size}; i += 4096) soma += ((volatile const elem_t *)w_{base})[i];")
+        c.append(f"  soma += ((volatile const elem_t *)w_{base})[{wc.size - 1}];")
+        c.append(f"  for (size_t i = 0; i < {bc.size}; i += 1024) soma += ((volatile const acc_t *)b_{base})[i];")
+        c.append(f"  soma += ((volatile const acc_t *)b_{base})[{bc.size - 1}];")
+    c.append("  (void)soma;")
+    c.append("}")
+    c.append("")
+    c.append("// Lote (rodando sob o pk): le imagens INT8 seguidas de um arquivo e imprime, para cada")
+    c.append("// uma, a soma e o hash das 3 saidas da cabeca: \"I k s0 h0 s1 h1 s2 h2\".")
+    c.append("static int lote(const char * arquivo, int max) {")
+    c.append('  FILE * f = fopen(arquivo, "rb");')
+    c.append('  if (!f) { printf("nao abri %s\\n", arquivo); return 1; }')
+    c.append("  ck_ligado = 0;")
+    c.append("  toca_memoria();")
+    c.append("  int k = 0;")
+    c.append(f"  while (k < max && fread({cid('img')}, 1, {n_img}, f) == {n_img}) {{")
+    c.append("    rede();")
+    c.append('    printf("I %d", k);')
+    for nv in niveis:
+        nome = cid(nv["nome"])
+        c.append(f"    {{ long long s = 0, h = 0; for (size_t i = 0; i < {nv['h'] * nv['w'] * nv['c']}; i++) "
+                 f"{{ s += {nome}[i]; h += (long long)((i % 251) + 1) * {nome}[i]; }} printf(\" %lld %lld\", s, h); }}")
+    c.append('    printf("\\n");')
+    c.append("    k++;")
+    c.append("  }")
+    c.append("  fclose(f);")
+    c.append('  printf("imagens: %d\\n", k);')
+    c.append("  return 0;")
+    c.append("}")
+    c.append("#endif")
+    c.append("")
+    c.append("int main(int argc, char ** argv) {")
+    c.append("  gemmini_flush(0);")
+    c.append("#ifdef __linux__")
+    c.append("  if (argc > 1) exit(lote(argv[1], argc > 2 ? atoi(argv[2]) : 1000000));")
+    c.append("#endif")
+    c.append("  uint64_t t0;")
+    c.append("  rede();")
     c.append(f"  static const nivel_t niveis[{len(niveis)}] = {{")
     for nv in niveis:
         a = nv["anchors"]
@@ -704,6 +765,51 @@ def gera(args):
     print(f"arquivos em {saida}: yolov5n_params.h, yolov5n.c, yolov5n_esperado.txt ({tam / 1e6:.1f} MB)")
 
 # ---------------------------------------------------------------------------
+# Lote: várias imagens do coco128 para o Spike (sob o pk) + o que o modelo espera
+# ---------------------------------------------------------------------------
+
+def lote(args):
+    from utils.augmentations import letterbox
+    from utils.general import check_dataset, check_yaml
+    import cv2
+
+    model = carrega_modelo(args.weights)
+    dm = model.model
+    plano = torch.load(args.plano, map_location="cpu", weights_only=False)
+    data = check_dataset(check_yaml(args.data))
+    pasta = Path(data["train"])
+    if pasta.is_file():
+        raise SystemExit(f"esperava uma pasta de imagens em data['train'], achei o arquivo {pasta}")
+    arquivos = sorted(f for f in pasta.rglob("*") if f.suffix.lower() in (".jpg", ".jpeg", ".png"))[: args.n]
+    saida = Path(os.path.expanduser(args.saida))
+    saida.mkdir(parents=True, exist_ok=True)
+
+    p = Percurso(dm, "duas", plano)
+    linhas = []
+    with open(saida / "imagens.bin", "wb") as fb, torch.no_grad():
+        for k, arq in enumerate(arquivos):
+            img0 = cv2.imread(str(arq))
+            img = letterbox(img0, args.imgsz, stride=int(model.stride), auto=False)[0]
+            img = img.transpose((2, 0, 1))[::-1].copy()
+            im = torch.from_numpy(img).float()[None] / 255.0
+            p(im)
+            q_img = np.rint(im.double().numpy() * 127.0).astype(np.int64)
+            fb.write(nhwc(q_img).astype(np.int8).tobytes())
+            partes = [f"I {k}"]
+            for q in p.saidas_int:
+                sm, hs = soma_hash(nhwc(q))
+                partes.append(f"{sm} {hs}")
+            linhas.append(" ".join(partes) + f"  # {arq.name}")
+            if (k + 1) % 16 == 0:
+                print(f"  {k + 1}/{len(arquivos)}")
+    linhas.append(f"imagens: {len(arquivos)}")
+    (saida / "lote_esperado.txt").write_text("\n".join(linhas) + "\n")
+    tam = (saida / "imagens.bin").stat().st_size
+    print(f"{len(arquivos)} imagens {args.imgsz}x{args.imgsz} em {saida / 'imagens.bin'} ({tam / 1e6:.1f} MB)")
+    print(f"saídas esperadas em {saida / 'lote_esperado.txt'}")
+    print(f"o yolov5n.c precisa ter sido gerado com --imgsz {args.imgsz}")
+
+# ---------------------------------------------------------------------------
 # Para o val.py
 # ---------------------------------------------------------------------------
 
@@ -736,8 +842,15 @@ def main():
     g.add_argument("--imgsz", type=int, default=320)
     g.add_argument("--plano", default=str(PLANO_PADRAO))
     g.add_argument("--saida", default=str(AQUI / "gerado"))
+    lo = sub.add_parser("lote")
+    lo.add_argument("--weights", default="yolov5n.pt")
+    lo.add_argument("--data", default="data/coco128.yaml")
+    lo.add_argument("--n", type=int, default=128)
+    lo.add_argument("--imgsz", type=int, default=640)
+    lo.add_argument("--plano", default=str(PLANO_PADRAO))
+    lo.add_argument("--saida", default=str(AQUI / "gerado"))
     args = ap.parse_args()
-    {"calibra": calibra, "testa": testa, "gera": gera}[args.cmd](args)
+    {"calibra": calibra, "testa": testa, "gera": gera, "lote": lote}[args.cmd](args)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,6 @@
+# Lote: 128 imagens do coco128, 640x640, Gemmini (Spike, sob o pk) x modelo NumPy
+tempo no Spike: 17m29s
+Imagens no modelo: 128; no log do Spike: 128
+Iguais bit a bit (as 3 saídas da cabeça): 128 de 128
+
+Gemmini (Spike) == modelo NumPy em todas as imagens: SIM
