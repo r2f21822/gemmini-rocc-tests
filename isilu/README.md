@@ -22,7 +22,7 @@ esse INT8 volta ao acumulador e sai pelo `mvout` com a i-SiLU (|q| <= 127, cabe 
 
 ## Resultados
 
-YOLOv5n no coco128 (128 imagens, 640x640):
+YOLOv5n no coco128 (128 imagens, 640x640) no PC:
 
 | Configuração | mAP50 | mAP50-95 |
 |---|---|---|
