@@ -31,7 +31,7 @@ YOLOv5n no coco128 (128 imagens, 640x640) no PC:
 | i-SiLU em dois passos, rede toda em INT8/INT32 | 0,407 | 0,246 |
 | i-SiLU em um passo (estoura INT32) | 0,000 | 0,000 |
 
-No Spike, a YOLOv5n inteira (bus.jpg, 320x320) dá resultado **bit a bit igual** ao modelo
+No Spike, a YOLOv5n inteira ( testando apenas com bus.jpg, 320x320) dá resultado **bit a bit igual** ao modelo
 NumPy: 86 de 86 tensores e as mesmas detecções. Detalhes em `resultados_y2.txt` e
 `resultados_y3.txt`.
 
