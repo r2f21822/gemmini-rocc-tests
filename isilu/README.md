@@ -159,6 +159,52 @@ Spike e não medem o tempo real do Gemmini; para isso, é preciso o Verilator co
 `has_normalizations = true`.
 
 
+### 5. Conferir nas 128 imagens: o mAP do Gemmini é o mesmo do modelo
+
+O mAP da tabela de resultados é medido no PC, com o `yolo_int.py`, que faz em Python as mesmas
+contas inteiras do Gemmini. Este teste mostra que o Gemmini (no Spike) dá **exatamente** as
+mesmas saídas que esse modelo em todas as 128 imagens do coco128. Como o mAP é calculado a
+partir dessas saídas, as detecções e o mAP do Gemmini são os mesmos do modelo.
+
+Num programa bare-metal, a imagem fica embutida no código. Para não compilar 128 vezes, o
+`yolov5n` roda sob o **pk** (proxy kernel do Spike), que permite ler arquivos: um único
+programa lê as 128 imagens de um arquivo e imprime, para cada uma, a soma e o hash das 3
+saídas da cabeça.
+
+No ambiente `yolo`, dentro de `~/yolov5` (o `gera` e o `lote` precisam usar o mesmo `--imgsz`):
+
+    python ~/isilu/yolo_int.py gera --img data/images/bus.jpg --imgsz 640
+    python ~/isilu/yolo_int.py lote --n 128 --imgsz 640
+
+O `lote` grava em `~/isilu/gerado/` as imagens já em INT8 (`imagens.bin`, 157 MB) e as saídas
+que o modelo calcula para cada uma (`lote_esperado.txt`). Depois, no ambiente do Chipyard:
+
+    source ~/chipyard/env.sh
+    cd ~/chipyard/generators/gemmini/software/gemmini-rocc-tests
+    cp ~/isilu/gerado/yolov5n_params.h ~/isilu/gerado/yolov5n.c bareMetalC/
+    ./build.sh
+    cd build/bareMetalC
+    spike --extension=gemmini pk yolov5n-pk ~/isilu/gerado/imagens.bin 128 > lote.log
+    python3 ~/isilu/compara_lote.py lote.log ~/isilu/gerado/lote_esperado.txt
+
+O Spike leva cerca de 10 s por imagem (uns 18 minutos para as 128). Para um teste rápido, troque
+o `128` por `2`. O esperado é:
+
+    Iguais bit a bit (as 3 saídas da cabeça): 128 de 128
+    Gemmini (Spike) == modelo NumPy em todas as imagens: SIM
+
+Resultado obtido: 128 de 128 (`resultados_lote.txt`).
+
+**Detalhe da memória virtual.** Sob o pk, as páginas de memória só passam a existir no primeiro
+acesso. Se o primeiro acesso a uma página for do Gemmini, a instrução dele é interrompida e
+refeita, e uma conv pode acumular parte da soma duas vezes: a primeira imagem saía diferente e
+as seguintes, certas. Por isso, antes do lote, o programa toca todas as páginas com a CPU
+(`toca_memoria()` no `yolov5n.c`), como os testes do Gemmini fazem no Linux com `mlockall`.
+
+**Ressalva.** No lote, as imagens entram em 640x640 quadradas; o `val.py` usa retângulos
+(modo `rect`). A conta da rede é a mesma, mas o mAP exato com imagens quadradas pode diferir em
+alguns milésimos do da tabela.
+
 ## Créditos
 
 - **Gemmini**: H. Genc et al., "Gemmini: Enabling Systematic Deep-Learning Architecture
