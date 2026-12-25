@@ -35,6 +35,36 @@ No Spike, a YOLOv5n inteira ( testando apenas com bus.jpg, 320x320) dá resultad
 NumPy: 86 de 86 tensores e as mesmas detecções. Detalhes em `resultados_y2.txt` e
 `resultados_y3.txt`.
 
+## Resultados no RTL (Verilator)
+
+Simulação ciclo a ciclo do RTL do Gemmini, com a configuração `GemminiNormRocketConfig`
+(o `GemminiRocketConfig` padrão com `has_normalizations = true`, que liga o circuito i-GELU;
+branch `isilu-norm` em [r2f21822/gemmini](https://github.com/r2f21822/gemmini/tree/isilu-norm)).
+Os logs estão em `isilu/resultados_rtl/`.
+
+**Correção.** A saída do RTL é idêntica à do Spike e à referência da CPU:
+
+| Teste | O que faz | Resultado no RTL |
+|---|---|---|
+| `tiled_matmul_ws_isilu` | matmul 30×30×30 + i-SiLU | `PASS`, `CONSTS -24 -806` |
+| `conv_isilu2` | conv 17×17×18→19 + i-SiLU em dois passos, escalas reais da YOLOv5n | 0 diferenças em 5.491 saídas |
+| `conv_isilu2` (um passo) | i-SiLU direto no acumulador | 4.483 de 5.491 saídas erradas (estouro do INT32, como no Spike) |
+
+**Ciclos de uma camada** (`conv_isilu_ciclos`): conv 3×3 de 20×20×32 → 20×20×32 (12.800 saídas),
+com a conv sempre no Gemmini e a SiLU feita de três jeitos. As três versões dão saída idêntica bit a bit.
+
+| Versão | Conv | SiLU | Camada | Relativo |
+|---|---|---|---|---|
+| A: i-SiLU no Gemmini | 18.484 | 2.639 | **21.123** | 1× |
+| B: SiLU na CPU por tabela de 256 entradas | 18.484 | 140.492 | **158.976** | 7,5× mais lenta |
+| C: i-SiLU na CPU (mesma conta inteira) | 18.484 | 1.117.902 | **1.136.386** | 53,8× mais lenta |
+
+A SiLU custa ~0,2 ciclo por elemento no Gemmini, contra ~11 na CPU com tabela. Com a SiLU na CPU,
+a ativação ocupa 88% do tempo da camada; no Gemmini, 12%. A montagem da tabela (22.517 ciclos)
+não entra na versão B, porque pode ser feita uma vez só. O tempo da conv sozinha é obtido por
+diferença: (conv + i-SiLU no Gemmini) − (i-SiLU no Gemmini medida sozinha). Configuração com um
+núcleo Rocket e a matriz 16×16 padrão do Gemmini.
+
 ## Onde está cada parte
 
 Esta pasta (`isilu/`) fica no fork
@@ -204,6 +234,34 @@ as seguintes, certas. Por isso, antes do lote, o programa toca todas as páginas
 **Ressalva.** No lote, as imagens entram em 640x640 quadradas; o `val.py` usa retângulos
 (modo `rect`). A conta da rede é a mesma, mas o mAP exato com imagens quadradas pode diferir em
 alguns milésimos do da tabela.
+
+### 6. Rodar no Verilator (RTL)
+
+A configuração com o circuito de normalização está na branch `isilu-norm` do fork do Gemmini:
+
+```shell
+cd ~/chipyard/generators/gemmini
+git remote add rafa https://github.com/r2f21822/gemmini.git
+git fetch rafa && git checkout -b isilu-norm rafa/isilu-norm
+```
+
+Compilar o simulador (em um notebook leva ~30 min; use no `-j` o número de núcleos, ou menos se
+houver pouca memória) e rodar os testes. `run-binary-fast` não imprime cada instrução, e
+`TIMEOUT_CYCLES` aumenta o limite padrão de 10 milhões de ciclos:
+
+```shell
+source ~/chipyard/env.sh
+cd ~/chipyard/sims/verilator
+make -j4 CONFIG=GemminiNormRocketConfig
+B=../../generators/gemmini/software/gemmini-rocc-tests/build/bareMetalC
+make CONFIG=GemminiNormRocketConfig run-binary-fast LOADMEM=1 BINARY=$B/tiled_matmul_ws_isilu-baremetal
+make CONFIG=GemminiNormRocketConfig run-binary-fast LOADMEM=1 TIMEOUT_CYCLES=40000000 BINARY=$B/conv_isilu_ciclos-baremetal
+make CONFIG=GemminiNormRocketConfig run-binary-fast LOADMEM=1 TIMEOUT_CYCLES=60000000 BINARY=$B/conv_isilu2-baremetal
+```
+
+O simulador roda a ~3 mil ciclos por segundo: o primeiro teste leva minutos, o
+`conv_isilu_ciclos` ~30 min e o `conv_isilu2` algumas horas (a referência da convolução na CPU
+é lenta). Os logs ficam em `output/chipyard.harness.TestHarness.GemminiNormRocketConfig/`.
 
 ## Créditos
 

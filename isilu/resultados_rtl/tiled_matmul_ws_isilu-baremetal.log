@@ -1,0 +1,11 @@
+%Warning: System has stack size 8192 kb which may be too small; suggest 'ulimit -c 15389' or larger
+[UART] UART0 is here (stdin/stdout).
+I: 30, J: 30, K: 30
+CONSTS -24 -806
+Starting slow CPU matmul
+Cycles taken: 374785
+Starting gemmini matmul
+Cycles taken: 1109
+Primeiros valores (Gemmini/CPU): 3/3 -4/-4 -1/-1 -4/-4 -4/-4 6/6 3/3 -4/-4
+PASS
+- /home/rafa/chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.GemminiNormRocketConfig/gen-collateral/TestDriver.v:158: Verilog $finish

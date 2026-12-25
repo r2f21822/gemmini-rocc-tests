@@ -1,0 +1,27 @@
+nohup: ignorando entrada
+/home/rafa/chipyard/common.mk:537: aviso: sobrescrevendo os comandos para o alvo 'run-asm-tests-fast'
+/home/rafa/chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.GemminiNormRocketConfig/chipyard.harness.TestHarness.GemminiNormRocketConfig.d:780: aviso: ignorando comandos antigos para o alvo 'run-asm-tests-fast'
+/home/rafa/chipyard/common.mk:540: aviso: sobrescrevendo os comandos para o alvo 'run-bmark-tests-fast'
+/home/rafa/chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.GemminiNormRocketConfig/chipyard.harness.TestHarness.GemminiNormRocketConfig.d:839: aviso: ignorando comandos antigos para o alvo 'run-bmark-tests-fast'
+if [ "../../generators/gemmini/software/gemmini-rocc-tests/build/bareMetalC/conv_isilu2-baremetal" != "none" ] && [ ! -f "../../generators/gemmini/software/gemmini-rocc-tests/build/bareMetalC/conv_isilu2-baremetal" ]; then printf "\n\nBinary ../../generators/gemmini/software/gemmini-rocc-tests/build/bareMetalC/conv_isilu2-baremetal not found\n\n"; exit 1; fi
+(set -o pipefail &&  /home/rafa/chipyard/sims/verilator/simulator-chipyard.harness-GemminiNormRocketConfig \
+	+permissive \
+	+dramsim +dramsim_ini_dir=/home/rafa/chipyard/generators/testchipip/src/main/resources/dramsim2_ini +max-cycles=60000000   +loadmem=../../generators/gemmini/software/gemmini-rocc-tests/build/bareMetalC/conv_isilu2-baremetal  \
+	+permissive-off \
+	../../generators/gemmini/software/gemmini-rocc-tests/build/bareMetalC/conv_isilu2-baremetal \
+	 \
+	</dev/null | tee /home/rafa/chipyard/sims/verilator/output/chipyard.harness.TestHarness.GemminiNormRocketConfig/conv_isilu2-baremetal.log)
+== Loading device model file '/home/rafa/chipyard/generators/testchipip/src/main/resources/dramsim2_ini/DDR3_micron_64M_8B_x4_sg15.ini' == 
+%Warning: System has stack size 8192 kb which may be too small; suggest 'ulimit -c 15389' or larger
+[UART] UART0 is here (stdin/stdout).
+== Loading system model file '/home/rafa/chipyard/generators/testchipip/src/main/resources/dramsim2_ini/system.ini' == 
+===== MemorySystem 0 =====
+CH. 0 TOTAL_STORAGE : 4096MB | 1 Ranks | 16 Devices per rank
+DRAMSim2 Clock Frequency =666666666Hz, CPU Clock Frequency=500000000Hz
+CONSTS -78 -8129
+dois passos: saida 17x17x19, faixa [-5, 127], diferencas Gemmini x CPU 0 de 5491
+  primeiros (Gemmini/CPU): -3/-3 -5/-5 18/18 -5/-5 25/25 -5/-5 -5/-5 43/43
+um passo: 4483 de 5491 saidas a mais de 2 passos da resposta certa
+  primeiros (um passo/dois passos): 0/-3 0/-5 0/18 0/-5 0/25 0/-5 0/-5 0/43
+PASS
+- /home/rafa/chipyard/sims/verilator/generated-src/chipyard.harness.TestHarness.GemminiNormRocketConfig/gen-collateral/TestDriver.v:158: Verilog $finish
