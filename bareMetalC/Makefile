@@ -56,6 +56,7 @@ tests = \
 	conv_isilu2 \
 	conv_isilu_ciclos \
 	yolov5n \
+	yolov5n_silucpu \
 	tiled_matmul_cpu \
 	tiled_matmul_option \
 	transpose \

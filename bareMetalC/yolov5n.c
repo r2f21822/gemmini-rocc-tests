@@ -1,5 +1,5 @@
 // yolov5n.c — YOLOv5n inteira no Gemmini com i-SiLU (gerado por yolo_int.py gera; nao edite).
-// Imagem data/images/bus.jpg, 640x640. Compare a saida com yolov5n_esperado.txt (compara_yolo.py).
+// Imagem /home/rafa/yolov5/data/images/bus.jpg, 128x128. Compare a saida com yolov5n_esperado.txt (compara_yolo.py).
 #include <stdint.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -19,683 +19,683 @@ static uint64_t c_conv = 0, c_isilu = 0, c_soma = 0, c_cpu = 0, c_cabeca = 0;
 // A rede inteira, da imagem (t_img) ate as 3 saidas da cabeca
 static void rede(void) {
   uint64_t t0, t1;
-  CK("img", t_img, 1228800);
-  // conv 0: 6x6 s2, 3->16 canais, 320x320
+  CK("img", t_img, 49152);
+  // conv 0: 6x6 s2, 3->16 canais, 64x64
   t0 = read_cycles();
-  tiled_conv_auto(1, 640, 640, 3, 16, 320, 320, 2, 1, 1, 2, 6, false, false, false, false, false,
-      t_img, w_0, b_0, t_mid, NO_ACTIVATION, 0.002532222308218479, 1, 0, 0, WS);
+  tiled_conv_auto(1, 128, 128, 3, 16, 64, 64, 2, 1, 1, 2, 6, false, false, false, false, false,
+      t_img, w_0, b_0, t_mid, NO_ACTIVATION, 0.0025322220753878355, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(102400, 16, t_mid, t_0, 0.2840833365917206, -0.001250901841558516, WS);
+  tiled_isilu_auto(4096, 16, t_mid, t_0, 0.28408339619636536, -0.0012509023072198033, WS);
   c_isilu += read_cycles() - t1;
-  CK("0", t_0, 1638400);
-  // conv 1: 3x3 s2, 16->32 canais, 160x160
+  CK("0", t_0, 65536);
+  // conv 1: 3x3 s2, 16->32 canais, 32x32
   t0 = read_cycles();
-  tiled_conv_auto(1, 320, 320, 16, 32, 160, 160, 2, 1, 1, 1, 3, false, false, false, false, false,
-      t_0, w_1, b_1, t_mid, NO_ACTIVATION, 0.006448871921747923, 1, 0, 0, WS);
+  tiled_conv_auto(1, 64, 64, 16, 32, 32, 32, 2, 1, 1, 1, 3, false, false, false, false, false,
+      t_0, w_1, b_1, t_mid, NO_ACTIVATION, 0.006448873784393072, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(25600, 32, t_mid, t_1, 1.027199387550354, -0.018513265997171402, WS);
+  tiled_isilu_auto(1024, 32, t_mid, t_1, 1.0271992683410645, -0.018513254821300507, WS);
   c_isilu += read_cycles() - t1;
-  CK("1", t_1, 819200);
-  // conv 2.cv1: 1x1 s1, 32->16 canais, 160x160
+  CK("1", t_1, 32768);
+  // conv 2.cv1: 1x1 s1, 32->16 canais, 32x32
   t0 = read_cycles();
-  tiled_conv_auto(1, 160, 160, 32, 16, 160, 160, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_1, w_2_cv1, b_2_cv1, t_mid, NO_ACTIVATION, 0.01310824416577816, 1, 0, 0, WS);
+  tiled_conv_auto(1, 32, 32, 32, 16, 32, 32, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_1, w_2_cv1, b_2_cv1, t_mid, NO_ACTIVATION, 0.013108246959745884, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(25600, 16, t_mid, t_2_cv1, 0.4305737614631653, -0.005888249259442091, WS);
+  tiled_isilu_auto(1024, 16, t_mid, t_2_cv1, 0.4305737614631653, -0.005888250656425953, WS);
   c_isilu += read_cycles() - t1;
-  CK("2.cv1", t_2_cv1, 409600);
-  // conv 2.m0.cv1: 1x1 s1, 16->16 canais, 160x160
+  CK("2.cv1", t_2_cv1, 16384);
+  // conv 2.m0.cv1: 1x1 s1, 16->16 canais, 32x32
   t0 = read_cycles();
-  tiled_conv_auto(1, 160, 160, 16, 16, 160, 160, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_2_cv1, w_2_m0_cv1, b_2_m0_cv1, t_mid, NO_ACTIVATION, 0.019585996866226196, 1, 0, 0, WS);
+  tiled_conv_auto(1, 32, 32, 16, 16, 32, 32, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_2_cv1, w_2_m0_cv1, b_2_m0_cv1, t_mid, NO_ACTIVATION, 0.019585995003581047, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(25600, 16, t_mid, t_2_m0_cv1, 0.2701823115348816, -0.002215665066614747, WS);
+  tiled_isilu_auto(1024, 16, t_mid, t_2_m0_cv1, 0.2701822817325592, -0.002215664368122816, WS);
   c_isilu += read_cycles() - t1;
-  CK("2.m0.cv1", t_2_m0_cv1, 409600);
-  // conv 2.m0.cv2: 3x3 s1, 16->16 canais, 160x160
+  CK("2.m0.cv1", t_2_m0_cv1, 16384);
+  // conv 2.m0.cv2: 3x3 s1, 16->16 canais, 32x32
   t0 = read_cycles();
-  tiled_conv_auto(1, 160, 160, 16, 16, 160, 160, 1, 1, 1, 1, 3, false, false, false, false, false,
-      t_2_m0_cv1, w_2_m0_cv2, b_2_m0_cv2, t_mid, NO_ACTIVATION, 0.005734604317694902, 1, 0, 0, WS);
+  tiled_conv_auto(1, 32, 32, 16, 16, 32, 32, 1, 1, 1, 1, 3, false, false, false, false, false,
+      t_2_m0_cv1, w_2_m0_cv2, b_2_m0_cv2, t_mid, NO_ACTIVATION, 0.005734607111662626, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(25600, 16, t_mid, t_2_m0_cv2, 0.1789080947637558, -0.000522092857863754, WS);
+  tiled_isilu_auto(1024, 16, t_mid, t_2_m0_cv2, 0.17890800535678864, -0.0005220921011641622, WS);
   c_isilu += read_cycles() - t1;
-  CK("2.m0.cv2", t_2_m0_cv2, 409600);
+  CK("2.m0.cv2", t_2_m0_cv2, 16384);
   // soma residual 2.m0 = 2.cv1 + 2.m0.cv2
   t0 = read_cycles();
-  tiled_resadd_auto(25600, 16, 0.6476207375526428, 0.5239700675010681, 1.0,
+  tiled_resadd_auto(1024, 16, 0.6476208567619324, 0.5239702463150024, 1.0,
       t_2_cv1, t_2_m0_cv2, t_2_m0, false, WS);
   c_soma += read_cycles() - t0;
-  CK("2.m0", t_2_m0, 409600);
-  // conv 2.cv2: 1x1 s1, 32->16 canais, 160x160
+  CK("2.m0", t_2_m0, 16384);
+  // conv 2.cv2: 1x1 s1, 32->16 canais, 32x32
   t0 = read_cycles();
-  tiled_conv_auto(1, 160, 160, 32, 16, 160, 160, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_1, w_2_cv2, b_2_cv2, t_mid, NO_ACTIVATION, 0.009084295481443405, 1, 0, 0, WS);
+  tiled_conv_auto(1, 32, 32, 32, 16, 32, 32, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_1, w_2_cv2, b_2_cv2, t_mid, NO_ACTIVATION, 0.009084297344088554, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(25600, 16, t_mid, t_2_cv2, 1.0125579833984375, -0.04959340766072273, WS);
+  tiled_isilu_auto(1024, 16, t_mid, t_2_cv2, 1.0125579833984375, -0.049593426287174225, WS);
   c_isilu += read_cycles() - t1;
-  CK("2.cv2", t_2_cv2, 409600);
+  CK("2.cv2", t_2_cv2, 16384);
   // concat 2.cat = 2.m0 + 2.cv2
   t0 = read_cycles();
-  concat_nhwc(t_2_cat, 160, 160, 32, 0, t_2_m0, 16);
-  concat_nhwc(t_2_cat, 160, 160, 32, 16, t_2_cv2, 16);
+  concat_nhwc(t_2_cat, 32, 32, 32, 0, t_2_m0, 16);
+  concat_nhwc(t_2_cat, 32, 32, 32, 16, t_2_cv2, 16);
   c_cpu += read_cycles() - t0;
-  CK("2.cat", t_2_cat, 819200);
-  // conv 2: 1x1 s1, 32->32 canais, 160x160
+  CK("2.cat", t_2_cat, 32768);
+  // conv 2: 1x1 s1, 32->32 canais, 32x32
   t0 = read_cycles();
-  tiled_conv_auto(1, 160, 160, 32, 32, 160, 160, 1, 1, 1, 0, 1, false, false, false, false, false,
+  tiled_conv_auto(1, 32, 32, 32, 32, 32, 32, 1, 1, 1, 0, 1, false, false, false, false, false,
       t_2_cat, w_2, b_2, t_mid, NO_ACTIVATION, 0.01598941907286644, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(25600, 32, t_mid, t_2, 0.14160366356372833, -0.0003306043508928269, WS);
+  tiled_isilu_auto(1024, 32, t_mid, t_2, 0.14160361886024475, -0.000330603972543031, WS);
   c_isilu += read_cycles() - t1;
-  CK("2", t_2, 819200);
-  // conv 3: 3x3 s2, 32->64 canais, 80x80
+  CK("2", t_2, 32768);
+  // conv 3: 3x3 s2, 32->64 canais, 16x16
   t0 = read_cycles();
-  tiled_conv_auto(1, 160, 160, 32, 64, 80, 80, 2, 1, 1, 1, 3, false, false, false, false, false,
-      t_2, w_3, b_3, t_mid, NO_ACTIVATION, 0.004645675886422396, 1, 0, 0, WS);
+  tiled_conv_auto(1, 32, 32, 32, 64, 16, 16, 2, 1, 1, 1, 3, false, false, false, false, false,
+      t_2, w_3, b_3, t_mid, NO_ACTIVATION, 0.004645673092454672, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(6400, 64, t_mid, t_3, 0.1192929670214653, -0.00035748971276916564, WS);
+  tiled_isilu_auto(256, 64, t_mid, t_3, 0.11929306387901306, -0.0003574906149879098, WS);
   c_isilu += read_cycles() - t1;
-  CK("3", t_3, 409600);
-  // conv 4.cv1: 1x1 s1, 64->32 canais, 80x80
+  CK("3", t_3, 16384);
+  // conv 4.cv1: 1x1 s1, 64->32 canais, 16x16
   t0 = read_cycles();
-  tiled_conv_auto(1, 80, 80, 64, 32, 80, 80, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_3, w_4_cv1, b_4_cv1, t_mid, NO_ACTIVATION, 0.007416668348014355, 1, 0, 0, WS);
+  tiled_conv_auto(1, 16, 16, 64, 32, 16, 16, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_3, w_4_cv1, b_4_cv1, t_mid, NO_ACTIVATION, 0.00741666741669178, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(6400, 32, t_mid, t_4_cv1, 0.04318369925022125, -4.4906846596859396e-05, WS);
+  tiled_isilu_auto(256, 32, t_mid, t_4_cv1, 0.043183695524930954, -4.490682840696536e-05, WS);
   c_isilu += read_cycles() - t1;
-  CK("4.cv1", t_4_cv1, 204800);
-  // conv 4.m0.cv1: 1x1 s1, 32->32 canais, 80x80
+  CK("4.cv1", t_4_cv1, 8192);
+  // conv 4.m0.cv1: 1x1 s1, 32->32 canais, 16x16
   t0 = read_cycles();
-  tiled_conv_auto(1, 80, 80, 32, 32, 80, 80, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_4_cv1, w_4_m0_cv1, b_4_m0_cv1, t_mid, NO_ACTIVATION, 0.00936867855489254, 1, 0, 0, WS);
+  tiled_conv_auto(1, 16, 16, 32, 32, 16, 16, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_4_cv1, w_4_m0_cv1, b_4_m0_cv1, t_mid, NO_ACTIVATION, 0.00936868041753769, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(6400, 32, t_mid, t_4_m0_cv1, 0.052540287375450134, -4.982340396963991e-05, WS);
+  tiled_isilu_auto(256, 32, t_mid, t_4_m0_cv1, 0.052540287375450134, -4.982341852155514e-05, WS);
   c_isilu += read_cycles() - t1;
-  CK("4.m0.cv1", t_4_m0_cv1, 204800);
-  // conv 4.m0.cv2: 3x3 s1, 32->32 canais, 80x80
+  CK("4.m0.cv1", t_4_m0_cv1, 8192);
+  // conv 4.m0.cv2: 3x3 s1, 32->32 canais, 16x16
   t0 = read_cycles();
-  tiled_conv_auto(1, 80, 80, 32, 32, 80, 80, 1, 1, 1, 1, 3, false, false, false, false, false,
-      t_4_m0_cv1, w_4_m0_cv2, b_4_m0_cv2, t_mid, NO_ACTIVATION, 0.004517038818448782, 1, 0, 0, WS);
+  tiled_conv_auto(1, 16, 16, 32, 32, 16, 16, 1, 1, 1, 1, 3, false, false, false, false, false,
+      t_4_m0_cv1, w_4_m0_cv2, b_4_m0_cv2, t_mid, NO_ACTIVATION, 0.004517036024481058, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(6400, 32, t_mid, t_4_m0_cv2, 0.06018603965640068, -7.742970046820119e-05, WS);
+  tiled_isilu_auto(256, 32, t_mid, t_4_m0_cv2, 0.06018606200814247, -7.742977322777733e-05, WS);
   c_isilu += read_cycles() - t1;
-  CK("4.m0.cv2", t_4_m0_cv2, 204800);
+  CK("4.m0.cv2", t_4_m0_cv2, 8192);
   // soma residual 4.m0 = 4.cv1 + 4.m0.cv2
   t0 = read_cycles();
-  tiled_resadd_auto(6400, 32, 0.5827785134315491, 0.9150320291519165, 1.0,
+  tiled_resadd_auto(256, 32, 0.5827785134315491, 0.9150320887565613, 1.0,
       t_4_cv1, t_4_m0_cv2, t_4_m0, false, WS);
   c_soma += read_cycles() - t0;
-  CK("4.m0", t_4_m0, 204800);
-  // conv 4.m1.cv1: 1x1 s1, 32->32 canais, 80x80
+  CK("4.m0", t_4_m0, 8192);
+  // conv 4.m1.cv1: 1x1 s1, 32->32 canais, 16x16
   t0 = read_cycles();
-  tiled_conv_auto(1, 80, 80, 32, 32, 80, 80, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_4_m0, w_4_m1_cv1, b_4_m1_cv1, t_mid, NO_ACTIVATION, 0.009369948878884315, 1, 0, 0, WS);
+  tiled_conv_auto(1, 16, 16, 32, 32, 16, 16, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_4_m0, w_4_m1_cv1, b_4_m1_cv1, t_mid, NO_ACTIVATION, 0.00936994981020689, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(6400, 32, t_mid, t_4_m1_cv1, 0.05900951474905014, -7.723814633209258e-05, WS);
+  tiled_isilu_auto(256, 32, t_mid, t_4_m1_cv1, 0.05900951847434044, -7.723813905613497e-05, WS);
   c_isilu += read_cycles() - t1;
-  CK("4.m1.cv1", t_4_m1_cv1, 204800);
-  // conv 4.m1.cv2: 3x3 s1, 32->32 canais, 80x80
+  CK("4.m1.cv1", t_4_m1_cv1, 8192);
+  // conv 4.m1.cv2: 3x3 s1, 32->32 canais, 16x16
   t0 = read_cycles();
-  tiled_conv_auto(1, 80, 80, 32, 32, 80, 80, 1, 1, 1, 1, 3, false, false, false, false, false,
-      t_4_m1_cv1, w_4_m1_cv2, b_4_m1_cv2, t_mid, NO_ACTIVATION, 0.003627106314525008, 1, 0, 0, WS);
+  tiled_conv_auto(1, 16, 16, 32, 32, 16, 16, 1, 1, 1, 1, 3, false, false, false, false, false,
+      t_4_m1_cv1, w_4_m1_cv2, b_4_m1_cv2, t_mid, NO_ACTIVATION, 0.003627108410000801, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(6400, 32, t_mid, t_4_m1_cv2, 0.09692101925611496, -0.00018389368779025972, WS);
+  tiled_isilu_auto(256, 32, t_mid, t_4_m1_cv2, 0.09692098945379257, -0.00018389348406344652, WS);
   c_isilu += read_cycles() - t1;
-  CK("4.m1.cv2", t_4_m1_cv2, 204800);
+  CK("4.m1.cv2", t_4_m1_cv2, 8192);
   // soma residual 4.m1 = 4.m0 + 4.m1.cv2
   t0 = read_cycles();
-  tiled_resadd_auto(6400, 32, 0.5295624732971191, 0.8520416617393494, 1.0,
+  tiled_resadd_auto(256, 32, 0.5295627117156982, 0.8520421385765076, 1.0,
       t_4_m0, t_4_m1_cv2, t_4_m1, false, WS);
   c_soma += read_cycles() - t0;
-  CK("4.m1", t_4_m1, 204800);
-  // conv 4.cv2: 1x1 s1, 64->32 canais, 80x80
+  CK("4.m1", t_4_m1, 8192);
+  // conv 4.cv2: 1x1 s1, 64->32 canais, 16x16
   t0 = read_cycles();
-  tiled_conv_auto(1, 80, 80, 64, 32, 80, 80, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_3, w_4_cv2, b_4_cv2, t_mid, NO_ACTIVATION, 0.011557466350495815, 1, 0, 0, WS);
+  tiled_conv_auto(1, 16, 16, 64, 32, 16, 16, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_3, w_4_cv2, b_4_cv2, t_mid, NO_ACTIVATION, 0.011557469144463539, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(6400, 32, t_mid, t_4_cv2, 0.09700323641300201, -0.00015708417049609125, WS);
+  tiled_isilu_auto(256, 32, t_mid, t_4_cv2, 0.09700320661067963, -0.00015708408318459988, WS);
   c_isilu += read_cycles() - t1;
-  CK("4.cv2", t_4_cv2, 204800);
+  CK("4.cv2", t_4_cv2, 8192);
   // concat 4.cat = 4.m1 + 4.cv2
   t0 = read_cycles();
-  concat_nhwc(t_4_cat, 80, 80, 64, 0, t_4_m1, 32);
-  concat_nhwc(t_4_cat, 80, 80, 64, 32, t_4_cv2, 32);
+  concat_nhwc(t_4_cat, 16, 16, 64, 0, t_4_m1, 32);
+  concat_nhwc(t_4_cat, 16, 16, 64, 32, t_4_cv2, 32);
   c_cpu += read_cycles() - t0;
-  CK("4.cat", t_4_cat, 409600);
-  // conv 4: 1x1 s1, 64->64 canais, 80x80
+  CK("4.cat", t_4_cat, 16384);
+  // conv 4: 1x1 s1, 64->64 canais, 16x16
   t0 = read_cycles();
-  tiled_conv_auto(1, 80, 80, 64, 64, 80, 80, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_4_cat, w_4, b_4, t_mid, NO_ACTIVATION, 0.007132117636501789, 1, 0, 0, WS);
+  tiled_conv_auto(1, 16, 16, 64, 64, 16, 16, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_4_cat, w_4, b_4, t_mid, NO_ACTIVATION, 0.0071321153081953526, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(6400, 64, t_mid, t_4, 0.06835290044546127, -7.187952724052593e-05, WS);
+  tiled_isilu_auto(256, 64, t_mid, t_4, 0.06835290044546127, -7.187954179244116e-05, WS);
   c_isilu += read_cycles() - t1;
-  CK("4", t_4, 409600);
-  // conv 5: 3x3 s2, 64->128 canais, 40x40
+  CK("4", t_4, 16384);
+  // conv 5: 3x3 s2, 64->128 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 80, 80, 64, 128, 40, 40, 2, 1, 1, 1, 3, false, false, false, false, false,
-      t_4, w_5, b_5, t_mid, NO_ACTIVATION, 0.011139562353491783, 1, 0, 0, WS);
+  tiled_conv_auto(1, 16, 16, 64, 128, 8, 8, 2, 1, 1, 1, 3, false, false, false, false, false,
+      t_4, w_5, b_5, t_mid, NO_ACTIVATION, 0.01113955769687891, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 128, t_mid, t_5, 0.08091725409030914, -0.00015802367124706507, WS);
+  tiled_isilu_auto(64, 128, t_mid, t_5, 0.08091727644205093, -0.00015802372945472598, WS);
   c_isilu += read_cycles() - t1;
-  CK("5", t_5, 204800);
-  // conv 6.cv1: 1x1 s1, 128->64 canais, 40x40
+  CK("5", t_5, 8192);
+  // conv 6.cv1: 1x1 s1, 128->64 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 128, 64, 40, 40, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_5, w_6_cv1, b_6_cv1, t_mid, NO_ACTIVATION, 0.0048515088856220245, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 128, 64, 8, 8, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_5, w_6_cv1, b_6_cv1, t_mid, NO_ACTIVATION, 0.004851508419960737, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 64, t_mid, t_6_cv1, 0.054769858717918396, -0.0001523448299849406, WS);
+  tiled_isilu_auto(64, 64, t_mid, t_6_cv1, 0.054769884794950485, -0.00015234504826366901, WS);
   c_isilu += read_cycles() - t1;
-  CK("6.cv1", t_6_cv1, 102400);
-  // conv 6.m0.cv1: 1x1 s1, 64->64 canais, 40x40
+  CK("6.cv1", t_6_cv1, 4096);
+  // conv 6.m0.cv1: 1x1 s1, 64->64 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 64, 64, 40, 40, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_6_cv1, w_6_m0_cv1, b_6_m0_cv1, t_mid, NO_ACTIVATION, 0.004984506871551275, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 64, 64, 8, 8, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_6_cv1, w_6_m0_cv1, b_6_m0_cv1, t_mid, NO_ACTIVATION, 0.004984510131180286, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 64, t_mid, t_6_m0_cv1, 0.09505067020654678, -0.00014003756223246455, WS);
+  tiled_isilu_auto(64, 64, t_mid, t_6_m0_cv1, 0.09505061060190201, -0.0001400373876094818, WS);
   c_isilu += read_cycles() - t1;
-  CK("6.m0.cv1", t_6_m0_cv1, 102400);
-  // conv 6.m0.cv2: 3x3 s1, 64->64 canais, 40x40
+  CK("6.m0.cv1", t_6_m0_cv1, 4096);
+  // conv 6.m0.cv2: 3x3 s1, 64->64 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 64, 64, 40, 40, 1, 1, 1, 1, 3, false, false, false, false, false,
-      t_6_m0_cv1, w_6_m0_cv2, b_6_m0_cv2, t_mid, NO_ACTIVATION, 0.00840262696146965, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 64, 64, 8, 8, 1, 1, 1, 1, 3, false, false, false, false, false,
+      t_6_m0_cv1, w_6_m0_cv2, b_6_m0_cv2, t_mid, NO_ACTIVATION, 0.0084026288241148, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 64, t_mid, t_6_m0_cv2, 0.037848129868507385, -2.73549940175144e-05, WS);
+  tiled_isilu_auto(64, 64, t_mid, t_6_m0_cv2, 0.037848100066185, -2.7354935809853487e-05, WS);
   c_isilu += read_cycles() - t1;
-  CK("6.m0.cv2", t_6_m0_cv2, 102400);
+  CK("6.m0.cv2", t_6_m0_cv2, 4096);
   // soma residual 6.m0 = 6.cv1 + 6.m0.cv2
   t0 = read_cycles();
-  tiled_resadd_auto(1600, 64, 0.39743807911872864, 0.7304137945175171, 1.0,
+  tiled_resadd_auto(64, 64, 0.39743778109550476, 0.7304131388664246, 1.0,
       t_6_cv1, t_6_m0_cv2, t_6_m0, false, WS);
   c_soma += read_cycles() - t0;
-  CK("6.m0", t_6_m0, 102400);
-  // conv 6.m1.cv1: 1x1 s1, 64->64 canais, 40x40
+  CK("6.m0", t_6_m0, 4096);
+  // conv 6.m1.cv1: 1x1 s1, 64->64 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 64, 64, 40, 40, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_6_m0, w_6_m1_cv1, b_6_m1_cv1, t_mid, NO_ACTIVATION, 0.014486407861113548, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 64, 64, 8, 8, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_6_m0, w_6_m1_cv1, b_6_m1_cv1, t_mid, NO_ACTIVATION, 0.014486422762274742, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 64, t_mid, t_6_m1_cv1, 0.0649028867483139, -6.781964475521818e-05, WS);
+  tiled_isilu_auto(64, 64, t_mid, t_6_m1_cv1, 0.06490286439657211, -6.781951378798112e-05, WS);
   c_isilu += read_cycles() - t1;
-  CK("6.m1.cv1", t_6_m1_cv1, 102400);
-  // conv 6.m1.cv2: 3x3 s1, 64->64 canais, 40x40
+  CK("6.m1.cv1", t_6_m1_cv1, 4096);
+  // conv 6.m1.cv2: 3x3 s1, 64->64 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 64, 64, 40, 40, 1, 1, 1, 1, 3, false, false, false, false, false,
-      t_6_m1_cv1, w_6_m1_cv2, b_6_m1_cv2, t_mid, NO_ACTIVATION, 0.006134626921266317, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 64, 64, 8, 8, 1, 1, 1, 1, 3, false, false, false, false, false,
+      t_6_m1_cv1, w_6_m1_cv2, b_6_m1_cv2, t_mid, NO_ACTIVATION, 0.0061346301808953285, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 64, t_mid, t_6_m1_cv2, 0.05622260272502899, -4.903403532807715e-05, WS);
+  tiled_isilu_auto(64, 64, t_mid, t_6_m1_cv2, 0.056222621351480484, -4.9034068069886416e-05, WS);
   c_isilu += read_cycles() - t1;
-  CK("6.m1.cv2", t_6_m1_cv2, 102400);
+  CK("6.m1.cv2", t_6_m1_cv2, 4096);
   // soma residual 6.m1 = 6.m0 + 6.m1.cv2
   t0 = read_cycles();
-  tiled_resadd_auto(1600, 64, 0.5516626834869385, 0.7368534207344055, 1.0,
+  tiled_resadd_auto(64, 64, 0.5516629815101624, 0.7368535995483398, 1.0,
       t_6_m0, t_6_m1_cv2, t_6_m1, false, WS);
   c_soma += read_cycles() - t0;
-  CK("6.m1", t_6_m1, 102400);
-  // conv 6.m2.cv1: 1x1 s1, 64->64 canais, 40x40
+  CK("6.m1", t_6_m1, 4096);
+  // conv 6.m2.cv1: 1x1 s1, 64->64 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 64, 64, 40, 40, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_6_m1, w_6_m2_cv1, b_6_m2_cv1, t_mid, NO_ACTIVATION, 0.010868212208151817, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 64, 64, 8, 8, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_6_m1, w_6_m2_cv1, b_6_m2_cv1, t_mid, NO_ACTIVATION, 0.010868214070796967, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 64, t_mid, t_6_m2_cv1, 0.06989238411188126, -7.739026477793232e-05, WS);
+  tiled_isilu_auto(64, 64, t_mid, t_6_m2_cv1, 0.06989237666130066, -7.739030115772039e-05, WS);
   c_isilu += read_cycles() - t1;
-  CK("6.m2.cv1", t_6_m2_cv1, 102400);
-  // conv 6.m2.cv2: 3x3 s1, 64->64 canais, 40x40
+  CK("6.m2.cv1", t_6_m2_cv1, 4096);
+  // conv 6.m2.cv2: 3x3 s1, 64->64 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 64, 64, 40, 40, 1, 1, 1, 1, 3, false, false, false, false, false,
-      t_6_m2_cv1, w_6_m2_cv2, b_6_m2_cv2, t_mid, NO_ACTIVATION, 0.0058656358160078526, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 64, 64, 8, 8, 1, 1, 1, 1, 3, false, false, false, false, false,
+      t_6_m2_cv1, w_6_m2_cv2, b_6_m2_cv2, t_mid, NO_ACTIVATION, 0.0058656372129917145, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 64, t_mid, t_6_m2_cv2, 0.08798995614051819, -0.00012000629067188129, WS);
+  tiled_isilu_auto(64, 64, t_mid, t_6_m2_cv2, 0.08798986673355103, -0.00012000605056528002, WS);
   c_isilu += read_cycles() - t1;
-  CK("6.m2.cv2", t_6_m2_cv2, 102400);
+  CK("6.m2.cv2", t_6_m2_cv2, 4096);
   // soma residual 6.m2 = 6.m1 + 6.m2.cv2
   t0 = read_cycles();
-  tiled_resadd_auto(1600, 64, 0.7844743728637695, 0.9053572416305542, 1.0,
+  tiled_resadd_auto(64, 64, 0.78447425365448, 0.9053561091423035, 1.0,
       t_6_m1, t_6_m2_cv2, t_6_m2, false, WS);
   c_soma += read_cycles() - t0;
-  CK("6.m2", t_6_m2, 102400);
-  // conv 6.cv2: 1x1 s1, 128->64 canais, 40x40
+  CK("6.m2", t_6_m2, 4096);
+  // conv 6.cv2: 1x1 s1, 128->64 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 128, 64, 40, 40, 1, 1, 1, 0, 1, false, false, false, false, false,
+  tiled_conv_auto(1, 8, 8, 128, 64, 8, 8, 1, 1, 1, 0, 1, false, false, false, false, false,
       t_5, w_6_cv2, b_6_cv2, t_mid, NO_ACTIVATION, 0.007858945988118649, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 64, t_mid, t_6_cv2, 0.0927739217877388, -0.00012735101336147636, WS);
+  tiled_isilu_auto(64, 64, t_mid, t_6_cv2, 0.09277395904064178, -0.00012735114432871342, WS);
   c_isilu += read_cycles() - t1;
-  CK("6.cv2", t_6_cv2, 102400);
+  CK("6.cv2", t_6_cv2, 4096);
   // concat 6.cat = 6.m2 + 6.cv2
   t0 = read_cycles();
-  concat_nhwc(t_6_cat, 40, 40, 128, 0, t_6_m2, 64);
-  concat_nhwc(t_6_cat, 40, 40, 128, 64, t_6_cv2, 64);
+  concat_nhwc(t_6_cat, 8, 8, 128, 0, t_6_m2, 64);
+  concat_nhwc(t_6_cat, 8, 8, 128, 64, t_6_cv2, 64);
   c_cpu += read_cycles() - t0;
-  CK("6.cat", t_6_cat, 204800);
-  // conv 6: 1x1 s1, 128->128 canais, 40x40
+  CK("6.cat", t_6_cat, 8192);
+  // conv 6: 1x1 s1, 128->128 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 128, 128, 40, 40, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_6_cat, w_6, b_6, t_mid, NO_ACTIVATION, 0.006768305320292711, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 128, 128, 8, 8, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_6_cat, w_6, b_6, t_mid, NO_ACTIVATION, 0.0067683020606637, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 128, t_mid, t_6, 0.0753432884812355, -7.385152275674045e-05, WS);
+  tiled_isilu_auto(64, 128, t_mid, t_6, 0.07534334063529968, -7.385174103546888e-05, WS);
   c_isilu += read_cycles() - t1;
-  CK("6", t_6, 204800);
-  // conv 7: 3x3 s2, 128->256 canais, 20x20
+  CK("6", t_6, 8192);
+  // conv 7: 3x3 s2, 128->256 canais, 4x4
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 128, 256, 20, 20, 2, 1, 1, 1, 3, false, false, false, false, false,
-      t_6, w_7, b_7, t_mid, NO_ACTIVATION, 0.004622424487024546, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 128, 256, 4, 4, 2, 1, 1, 1, 3, false, false, false, false, false,
+      t_6, w_7, b_7, t_mid, NO_ACTIVATION, 0.004622418899089098, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(400, 256, t_mid, t_7, 0.07440683245658875, -8.9241613750346e-05, WS);
+  tiled_isilu_auto(16, 256, t_mid, t_7, 0.07440685480833054, -8.924173744162545e-05, WS);
   c_isilu += read_cycles() - t1;
-  CK("7", t_7, 102400);
-  // conv 8.cv1: 1x1 s1, 256->128 canais, 20x20
+  CK("7", t_7, 4096);
+  // conv 8.cv1: 1x1 s1, 256->128 canais, 4x4
   t0 = read_cycles();
-  tiled_conv_auto(1, 20, 20, 256, 128, 20, 20, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_7, w_8_cv1, b_8_cv1, t_mid, NO_ACTIVATION, 0.00603803526610136, 1, 0, 0, WS);
+  tiled_conv_auto(1, 4, 4, 256, 128, 4, 4, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_7, w_8_cv1, b_8_cv1, t_mid, NO_ACTIVATION, 0.006038030609488487, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(400, 128, t_mid, t_8_cv1, 0.051240574568510056, -3.94786948163528e-05, WS);
+  tiled_isilu_auto(16, 128, t_mid, t_8_cv1, 0.05124058946967125, -4.8905301810009405e-05, WS);
   c_isilu += read_cycles() - t1;
-  CK("8.cv1", t_8_cv1, 51200);
-  // conv 8.m0.cv1: 1x1 s1, 128->128 canais, 20x20
+  CK("8.cv1", t_8_cv1, 2048);
+  // conv 8.m0.cv1: 1x1 s1, 128->128 canais, 4x4
   t0 = read_cycles();
-  tiled_conv_auto(1, 20, 20, 128, 128, 20, 20, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_8_cv1, w_8_m0_cv1, b_8_m0_cv1, t_mid, NO_ACTIVATION, 0.015518448315560818, 1, 0, 0, WS);
+  tiled_conv_auto(1, 4, 4, 128, 128, 4, 4, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_8_cv1, w_8_m0_cv1, b_8_m0_cv1, t_mid, NO_ACTIVATION, 0.012527255341410637, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(400, 128, t_mid, t_8_m0_cv1, 0.133344829082489, -0.00027560305898077786, WS);
+  tiled_isilu_auto(16, 128, t_mid, t_8_m0_cv1, 0.13334470987319946, -0.00027560259331949055, WS);
   c_isilu += read_cycles() - t1;
-  CK("8.m0.cv1", t_8_m0_cv1, 51200);
-  // conv 8.m0.cv2: 3x3 s1, 128->128 canais, 20x20
+  CK("8.m0.cv1", t_8_m0_cv1, 2048);
+  // conv 8.m0.cv2: 3x3 s1, 128->128 canais, 4x4
   t0 = read_cycles();
-  tiled_conv_auto(1, 20, 20, 128, 128, 20, 20, 1, 1, 1, 1, 3, false, false, false, false, false,
-      t_8_m0_cv1, w_8_m0_cv2, b_8_m0_cv2, t_mid, NO_ACTIVATION, 0.0062100873328745365, 1, 0, 0, WS);
+  tiled_conv_auto(1, 4, 4, 128, 128, 4, 4, 1, 1, 1, 1, 3, false, false, false, false, false,
+      t_8_m0_cv1, w_8_m0_cv2, b_8_m0_cv2, t_mid, NO_ACTIVATION, 0.006210080813616514, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(400, 128, t_mid, t_8_m0_cv2, 0.1002776101231575, -0.0001571307220729068, WS);
+  tiled_isilu_auto(16, 128, t_mid, t_8_m0_cv2, 0.1002776250243187, -0.00015713069296907634, WS);
   c_isilu += read_cycles() - t1;
-  CK("8.m0.cv2", t_8_m0_cv2, 51200);
+  CK("8.m0.cv2", t_8_m0_cv2, 2048);
   // soma residual 8.m0 = 8.cv1 + 8.m0.cv2
   t0 = read_cycles();
-  tiled_resadd_auto(400, 128, 0.5222675204277039, 0.9834780693054199, 1.0,
+  tiled_resadd_auto(16, 128, 0.421599417924881, 0.9834780693054199, 1.0,
       t_8_cv1, t_8_m0_cv2, t_8_m0, false, WS);
   c_soma += read_cycles() - t0;
-  CK("8.m0", t_8_m0, 51200);
-  // conv 8.cv2: 1x1 s1, 256->128 canais, 20x20
+  CK("8.m0", t_8_m0, 2048);
+  // conv 8.cv2: 1x1 s1, 256->128 canais, 4x4
   t0 = read_cycles();
-  tiled_conv_auto(1, 20, 20, 256, 128, 20, 20, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_7, w_8_cv2, b_8_cv2, t_mid, NO_ACTIVATION, 0.007362077943980694, 1, 0, 0, WS);
+  tiled_conv_auto(1, 4, 4, 256, 128, 4, 4, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_7, w_8_cv2, b_8_cv2, t_mid, NO_ACTIVATION, 0.007362072821706533, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(400, 128, t_mid, t_8_cv2, 0.07956662774085999, -7.719811401329935e-05, WS);
+  tiled_isilu_auto(16, 128, t_mid, t_8_cv2, 0.07956665009260178, -7.719813584117219e-05, WS);
   c_isilu += read_cycles() - t1;
-  CK("8.cv2", t_8_cv2, 51200);
+  CK("8.cv2", t_8_cv2, 2048);
   // concat 8.cat = 8.m0 + 8.cv2
   t0 = read_cycles();
-  concat_nhwc(t_8_cat, 20, 20, 256, 0, t_8_m0, 128);
-  concat_nhwc(t_8_cat, 20, 20, 256, 128, t_8_cv2, 128);
+  concat_nhwc(t_8_cat, 4, 4, 256, 0, t_8_m0, 128);
+  concat_nhwc(t_8_cat, 4, 4, 256, 128, t_8_cv2, 128);
   c_cpu += read_cycles() - t0;
-  CK("8.cat", t_8_cat, 102400);
-  // conv 8: 1x1 s1, 256->256 canais, 20x20
+  CK("8.cat", t_8_cat, 4096);
+  // conv 8: 1x1 s1, 256->256 canais, 4x4
   t0 = read_cycles();
-  tiled_conv_auto(1, 20, 20, 256, 256, 20, 20, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_8_cat, w_8, b_8, t_mid, NO_ACTIVATION, 0.007593028713017702, 1, 0, 0, WS);
+  tiled_conv_auto(1, 4, 4, 256, 256, 4, 4, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_8_cat, w_8, b_8, t_mid, NO_ACTIVATION, 0.00759303430095315, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(400, 256, t_mid, t_8, 0.10506956279277802, -0.0002762520161923021, WS);
+  tiled_isilu_auto(16, 256, t_mid, t_8, 0.10506954789161682, -0.000276252074399963, WS);
   c_isilu += read_cycles() - t1;
-  CK("8", t_8, 102400);
-  // conv 9.cv1: 1x1 s1, 256->128 canais, 20x20
+  CK("8", t_8, 4096);
+  // conv 9.cv1: 1x1 s1, 256->128 canais, 4x4
   t0 = read_cycles();
-  tiled_conv_auto(1, 20, 20, 256, 128, 20, 20, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_8, w_9_cv1, b_9_cv1, t_mid, NO_ACTIVATION, 0.007680394221097231, 1, 0, 0, WS);
+  tiled_conv_auto(1, 4, 4, 256, 128, 4, 4, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_8, w_9_cv1, b_9_cv1, t_mid, NO_ACTIVATION, 0.0076803890988230705, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(400, 128, t_mid, t_9_cv1, 0.049213606864213943, -3.761313928407617e-05, WS);
+  tiled_isilu_auto(16, 128, t_mid, t_9_cv1, 0.04921361058950424, -3.7613142922054976e-05, WS);
   c_isilu += read_cycles() - t1;
-  CK("9.cv1", t_9_cv1, 51200);
+  CK("9.cv1", t_9_cv1, 2048);
   t0 = read_cycles();
-  maxpool5_nhwc(t_9_cv1, t_9_mp1, 20, 20, 128);
+  maxpool5_nhwc(t_9_cv1, t_9_mp1, 4, 4, 128);
   c_cpu += read_cycles() - t0;
-  CK("9.mp1", t_9_mp1, 51200);
+  CK("9.mp1", t_9_mp1, 2048);
   t0 = read_cycles();
-  maxpool5_nhwc(t_9_mp1, t_9_mp2, 20, 20, 128);
+  maxpool5_nhwc(t_9_mp1, t_9_mp2, 4, 4, 128);
   c_cpu += read_cycles() - t0;
-  CK("9.mp2", t_9_mp2, 51200);
+  CK("9.mp2", t_9_mp2, 2048);
   t0 = read_cycles();
-  maxpool5_nhwc(t_9_mp2, t_9_mp3, 20, 20, 128);
+  maxpool5_nhwc(t_9_mp2, t_9_mp3, 4, 4, 128);
   c_cpu += read_cycles() - t0;
-  CK("9.mp3", t_9_mp3, 51200);
+  CK("9.mp3", t_9_mp3, 2048);
   // concat 9.cat = 9.cv1 + 9.mp1 + 9.mp2 + 9.mp3
   t0 = read_cycles();
-  concat_nhwc(t_9_cat, 20, 20, 512, 0, t_9_cv1, 128);
-  concat_nhwc(t_9_cat, 20, 20, 512, 128, t_9_mp1, 128);
-  concat_nhwc(t_9_cat, 20, 20, 512, 256, t_9_mp2, 128);
-  concat_nhwc(t_9_cat, 20, 20, 512, 384, t_9_mp3, 128);
+  concat_nhwc(t_9_cat, 4, 4, 512, 0, t_9_cv1, 128);
+  concat_nhwc(t_9_cat, 4, 4, 512, 128, t_9_mp1, 128);
+  concat_nhwc(t_9_cat, 4, 4, 512, 256, t_9_mp2, 128);
+  concat_nhwc(t_9_cat, 4, 4, 512, 384, t_9_mp3, 128);
   c_cpu += read_cycles() - t0;
-  CK("9.cat", t_9_cat, 204800);
-  // conv 9: 1x1 s1, 512->256 canais, 20x20
+  CK("9.cat", t_9_cat, 8192);
+  // conv 9: 1x1 s1, 512->256 canais, 4x4
   t0 = read_cycles();
-  tiled_conv_auto(1, 20, 20, 512, 256, 20, 20, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_9_cat, w_9, b_9, t_mid, NO_ACTIVATION, 0.005712659563869238, 1, 0, 0, WS);
+  tiled_conv_auto(1, 4, 4, 512, 256, 4, 4, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_9_cat, w_9, b_9, t_mid, NO_ACTIVATION, 0.005712657701224089, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(400, 256, t_mid, t_9, 0.05680412799119949, -5.041728218202479e-05, WS);
+  tiled_isilu_auto(16, 256, t_mid, t_9, 0.056804150342941284, -5.041736221755855e-05, WS);
   c_isilu += read_cycles() - t1;
-  CK("9", t_9, 102400);
-  // conv 10: 1x1 s1, 256->128 canais, 20x20
+  CK("9", t_9, 4096);
+  // conv 10: 1x1 s1, 256->128 canais, 4x4
   t0 = read_cycles();
-  tiled_conv_auto(1, 20, 20, 256, 128, 20, 20, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_9, w_10, b_10, t_mid, NO_ACTIVATION, 0.014358625747263432, 1, 0, 0, WS);
+  tiled_conv_auto(1, 4, 4, 256, 128, 4, 4, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_9, w_10, b_10, t_mid, NO_ACTIVATION, 0.014358630403876305, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(400, 128, t_mid, t_10, 0.07360580563545227, -6.885919719934464e-05, WS);
+  tiled_isilu_auto(16, 128, t_mid, t_10, 0.07360575348138809, -6.885910988785326e-05, WS);
   c_isilu += read_cycles() - t1;
-  CK("10", t_10, 51200);
+  CK("10", t_10, 2048);
   t0 = read_cycles();
-  upsample2_nhwc(t_10, t_11, 20, 20, 128);
+  upsample2_nhwc(t_10, t_11, 4, 4, 128);
   c_cpu += read_cycles() - t0;
-  CK("11", t_11, 204800);
+  CK("11", t_11, 8192);
   // concat 12 = 11 + 6
   t0 = read_cycles();
-  concat_nhwc(t_12, 40, 40, 256, 0, t_11, 128);
-  concat_nhwc(t_12, 40, 40, 256, 128, t_6, 128);
+  concat_nhwc(t_12, 8, 8, 256, 0, t_11, 128);
+  concat_nhwc(t_12, 8, 8, 256, 128, t_6, 128);
   c_cpu += read_cycles() - t0;
-  CK("12", t_12, 409600);
-  // conv 13.cv1: 1x1 s1, 256->64 canais, 40x40
+  CK("12", t_12, 16384);
+  // conv 13.cv1: 1x1 s1, 256->64 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 256, 64, 40, 40, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_12, w_13_cv1, b_13_cv1, t_mid, NO_ACTIVATION, 0.008309004828333855, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 256, 64, 8, 8, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_12, w_13_cv1, b_13_cv1, t_mid, NO_ACTIVATION, 0.00830900389701128, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 64, t_mid, t_13_cv1, 0.061266835778951645, -0.0001049808124662377, WS);
+  tiled_isilu_auto(64, 64, t_mid, t_13_cv1, 0.06126679480075836, -0.00010498057235963643, WS);
   c_isilu += read_cycles() - t1;
-  CK("13.cv1", t_13_cv1, 102400);
-  // conv 13.m0.cv1: 1x1 s1, 64->64 canais, 40x40
+  CK("13.cv1", t_13_cv1, 4096);
+  // conv 13.m0.cv1: 1x1 s1, 64->64 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 64, 64, 40, 40, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_13_cv1, w_13_m0_cv1, b_13_m0_cv1, t_mid, NO_ACTIVATION, 0.006358082871884108, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 64, 64, 8, 8, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_13_cv1, w_13_m0_cv1, b_13_m0_cv1, t_mid, NO_ACTIVATION, 0.006358086597174406, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 64, t_mid, t_13_m0_cv1, 0.0714927390217781, -0.0001008905892376788, WS);
+  tiled_isilu_auto(64, 64, t_mid, t_13_m0_cv1, 0.07149271667003632, -0.00010089050920214504, WS);
   c_isilu += read_cycles() - t1;
-  CK("13.m0.cv1", t_13_m0_cv1, 102400);
-  // conv 13.m0.cv2: 3x3 s1, 64->64 canais, 40x40
+  CK("13.m0.cv1", t_13_m0_cv1, 4096);
+  // conv 13.m0.cv2: 3x3 s1, 64->64 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 64, 64, 40, 40, 1, 1, 1, 1, 3, false, false, false, false, false,
-      t_13_m0_cv1, w_13_m0_cv2, b_13_m0_cv2, t_mid, NO_ACTIVATION, 0.0049058543518185616, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 64, 64, 8, 8, 1, 1, 1, 1, 3, false, false, false, false, false,
+      t_13_m0_cv1, w_13_m0_cv2, b_13_m0_cv2, t_mid, NO_ACTIVATION, 0.004905856214463711, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 64, t_mid, t_13_m0_cv2, 0.08362651616334915, -0.00010840025788638741, WS);
+  tiled_isilu_auto(64, 64, t_mid, t_13_m0_cv2, 0.08362647145986557, -0.00010840014147106558, WS);
   c_isilu += read_cycles() - t1;
-  CK("13.m0.cv2", t_13_m0_cv2, 102400);
-  // conv 13.cv2: 1x1 s1, 256->64 canais, 40x40
+  CK("13.m0.cv2", t_13_m0_cv2, 4096);
+  // conv 13.cv2: 1x1 s1, 256->64 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 256, 64, 40, 40, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_12, w_13_cv2, b_13_cv2, t_mid, NO_ACTIVATION, 0.009649395011365414, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 256, 64, 8, 8, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_12, w_13_cv2, b_13_cv2, t_mid, NO_ACTIVATION, 0.00964939035475254, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 64, t_mid, t_13_cv2, 0.05540510639548302, -3.1524461519438773e-05, WS);
+  tiled_isilu_auto(64, 64, t_mid, t_13_cv2, 0.055405087769031525, -3.1524446967523545e-05, WS);
   c_isilu += read_cycles() - t1;
-  CK("13.cv2", t_13_cv2, 102400);
+  CK("13.cv2", t_13_cv2, 4096);
   // concat 13.cat = 13.m0.cv2 + 13.cv2
   t0 = read_cycles();
-  concat_nhwc(t_13_cat, 40, 40, 128, 0, t_13_m0_cv2, 64);
-  concat_nhwc(t_13_cat, 40, 40, 128, 64, t_13_cv2, 64);
+  concat_nhwc(t_13_cat, 8, 8, 128, 0, t_13_m0_cv2, 64);
+  concat_nhwc(t_13_cat, 8, 8, 128, 64, t_13_cv2, 64);
   c_cpu += read_cycles() - t0;
-  CK("13.cat", t_13_cat, 204800);
-  // conv 13: 1x1 s1, 128->128 canais, 40x40
+  CK("13.cat", t_13_cat, 8192);
+  // conv 13: 1x1 s1, 128->128 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 128, 128, 40, 40, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_13_cat, w_13, b_13, t_mid, NO_ACTIVATION, 0.008026976138353348, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 128, 128, 8, 8, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_13_cat, w_13, b_13, t_mid, NO_ACTIVATION, 0.008026975207030773, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 128, t_mid, t_13, 0.10223831981420517, -0.00027304142713546753, WS);
+  tiled_isilu_auto(64, 128, t_mid, t_13, 0.10223828256130219, -0.000273041456239298, WS);
   c_isilu += read_cycles() - t1;
-  CK("13", t_13, 204800);
-  // conv 14: 1x1 s1, 128->64 canais, 40x40
+  CK("13", t_13, 8192);
+  // conv 14: 1x1 s1, 128->64 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 128, 64, 40, 40, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_13, w_14, b_14, t_mid, NO_ACTIVATION, 0.0056783766485750675, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 128, 64, 8, 8, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_13, w_14, b_14, t_mid, NO_ACTIVATION, 0.005678372923284769, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 64, t_mid, t_14, 0.09368845075368881, -0.0001850940752774477, WS);
+  tiled_isilu_auto(64, 64, t_mid, t_14, 0.09368840605020523, -0.00018509385699871927, WS);
   c_isilu += read_cycles() - t1;
-  CK("14", t_14, 102400);
+  CK("14", t_14, 4096);
   t0 = read_cycles();
-  upsample2_nhwc(t_14, t_15, 40, 40, 64);
+  upsample2_nhwc(t_14, t_15, 8, 8, 64);
   c_cpu += read_cycles() - t0;
-  CK("15", t_15, 409600);
+  CK("15", t_15, 16384);
   // concat 16 = 15 + 4
   t0 = read_cycles();
-  concat_nhwc(t_16, 80, 80, 128, 0, t_15, 64);
-  concat_nhwc(t_16, 80, 80, 128, 64, t_4, 64);
+  concat_nhwc(t_16, 16, 16, 128, 0, t_15, 64);
+  concat_nhwc(t_16, 16, 16, 128, 64, t_4, 64);
   c_cpu += read_cycles() - t0;
-  CK("16", t_16, 819200);
-  // conv 17.cv1: 1x1 s1, 128->32 canais, 80x80
+  CK("16", t_16, 32768);
+  // conv 17.cv1: 1x1 s1, 128->32 canais, 16x16
   t0 = read_cycles();
-  tiled_conv_auto(1, 80, 80, 128, 32, 80, 80, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_16, w_17_cv1, b_17_cv1, t_mid, NO_ACTIVATION, 0.007266433909535408, 1, 0, 0, WS);
+  tiled_conv_auto(1, 16, 16, 128, 32, 16, 16, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_16, w_17_cv1, b_17_cv1, t_mid, NO_ACTIVATION, 0.007266433443874121, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(6400, 32, t_mid, t_17_cv1, 0.05807424336671829, -0.00014121636922936887, WS);
+  tiled_isilu_auto(256, 32, t_mid, t_17_cv1, 0.0580742284655571, -0.0001412162382621318, WS);
   c_isilu += read_cycles() - t1;
-  CK("17.cv1", t_17_cv1, 204800);
-  // conv 17.m0.cv1: 1x1 s1, 32->32 canais, 80x80
+  CK("17.cv1", t_17_cv1, 8192);
+  // conv 17.m0.cv1: 1x1 s1, 32->32 canais, 16x16
   t0 = read_cycles();
-  tiled_conv_auto(1, 80, 80, 32, 32, 80, 80, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_17_cv1, w_17_m0_cv1, b_17_m0_cv1, t_mid, NO_ACTIVATION, 0.007151263300329447, 1, 0, 0, WS);
+  tiled_conv_auto(1, 16, 16, 32, 32, 16, 16, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_17_cv1, w_17_m0_cv1, b_17_m0_cv1, t_mid, NO_ACTIVATION, 0.007151263765990734, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(6400, 32, t_mid, t_17_m0_cv1, 0.049294013530015945, -4.665258165914565e-05, WS);
+  tiled_isilu_auto(256, 32, t_mid, t_17_m0_cv1, 0.049294013530015945, -4.66526071249973e-05, WS);
   c_isilu += read_cycles() - t1;
-  CK("17.m0.cv1", t_17_m0_cv1, 204800);
-  // conv 17.m0.cv2: 3x3 s1, 32->32 canais, 80x80
+  CK("17.m0.cv1", t_17_m0_cv1, 8192);
+  // conv 17.m0.cv2: 3x3 s1, 32->32 canais, 16x16
   t0 = read_cycles();
-  tiled_conv_auto(1, 80, 80, 32, 32, 80, 80, 1, 1, 1, 1, 3, false, false, false, false, false,
-      t_17_m0_cv1, w_17_m0_cv2, b_17_m0_cv2, t_mid, NO_ACTIVATION, 0.003789648413658142, 1, 0, 0, WS);
+  tiled_conv_auto(1, 16, 16, 32, 32, 16, 16, 1, 1, 1, 1, 3, false, false, false, false, false,
+      t_17_m0_cv1, w_17_m0_cv2, b_17_m0_cv2, t_mid, NO_ACTIVATION, 0.0037896428257226944, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(6400, 32, t_mid, t_17_m0_cv2, 0.13314756751060486, -0.00058912014355883, WS);
+  tiled_isilu_auto(256, 32, t_mid, t_17_m0_cv2, 0.1331476867198944, -0.0005891210748814046, WS);
   c_isilu += read_cycles() - t1;
-  CK("17.m0.cv2", t_17_m0_cv2, 204800);
-  // conv 17.cv2: 1x1 s1, 128->32 canais, 80x80
+  CK("17.m0.cv2", t_17_m0_cv2, 8192);
+  // conv 17.cv2: 1x1 s1, 128->32 canais, 16x16
   t0 = read_cycles();
-  tiled_conv_auto(1, 80, 80, 128, 32, 80, 80, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_16, w_17_cv2, b_17_cv2, t_mid, NO_ACTIVATION, 0.005829609464854002, 1, 0, 0, WS);
+  tiled_conv_auto(1, 16, 16, 128, 32, 16, 16, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_16, w_17_cv2, b_17_cv2, t_mid, NO_ACTIVATION, 0.005829607602208853, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(6400, 32, t_mid, t_17_cv2, 0.12292426824569702, -0.000463571836007759, WS);
+  tiled_isilu_auto(256, 32, t_mid, t_17_cv2, 0.12292426824569702, -0.0004635713412426412, WS);
   c_isilu += read_cycles() - t1;
-  CK("17.cv2", t_17_cv2, 204800);
+  CK("17.cv2", t_17_cv2, 8192);
   // concat 17.cat = 17.m0.cv2 + 17.cv2
   t0 = read_cycles();
-  concat_nhwc(t_17_cat, 80, 80, 64, 0, t_17_m0_cv2, 32);
-  concat_nhwc(t_17_cat, 80, 80, 64, 32, t_17_cv2, 32);
+  concat_nhwc(t_17_cat, 16, 16, 64, 0, t_17_m0_cv2, 32);
+  concat_nhwc(t_17_cat, 16, 16, 64, 32, t_17_cv2, 32);
   c_cpu += read_cycles() - t0;
-  CK("17.cat", t_17_cat, 409600);
-  // conv 17: 1x1 s1, 64->64 canais, 80x80
+  CK("17.cat", t_17_cat, 16384);
+  // conv 17: 1x1 s1, 64->64 canais, 16x16
   t0 = read_cycles();
-  tiled_conv_auto(1, 80, 80, 64, 64, 80, 80, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_17_cat, w_17, b_17, t_mid, NO_ACTIVATION, 0.005831824615597725, 1, 0, 0, WS);
+  tiled_conv_auto(1, 16, 16, 64, 64, 16, 16, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_17_cat, w_17, b_17, t_mid, NO_ACTIVATION, 0.005831830203533173, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(6400, 64, t_mid, t_17, 0.3161184787750244, -0.0018773298943415284, WS);
+  tiled_isilu_auto(256, 64, t_mid, t_17, 0.3161185085773468, -0.001877328846603632, WS);
   c_isilu += read_cycles() - t1;
-  CK("17", t_17, 409600);
-  // conv 18: 3x3 s2, 64->64 canais, 40x40
+  CK("17", t_17, 16384);
+  // conv 18: 3x3 s2, 64->64 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 80, 80, 64, 64, 40, 40, 2, 1, 1, 1, 3, false, false, false, false, false,
-      t_17, w_18, b_18, t_mid, NO_ACTIVATION, 0.008292822167277336, 1, 0, 0, WS);
+  tiled_conv_auto(1, 16, 16, 64, 64, 8, 8, 2, 1, 1, 1, 3, false, false, false, false, false,
+      t_17, w_18, b_18, t_mid, NO_ACTIVATION, 0.008292821235954762, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 64, t_mid, t_18, 0.0716877430677414, -8.292186976177618e-05, WS);
+  tiled_isilu_auto(64, 64, t_mid, t_18, 0.07168778777122498, -8.292204438475892e-05, WS);
   c_isilu += read_cycles() - t1;
-  CK("18", t_18, 102400);
+  CK("18", t_18, 4096);
   // concat 19 = 18 + 14
   t0 = read_cycles();
-  concat_nhwc(t_19, 40, 40, 128, 0, t_18, 64);
-  concat_nhwc(t_19, 40, 40, 128, 64, t_14, 64);
+  concat_nhwc(t_19, 8, 8, 128, 0, t_18, 64);
+  concat_nhwc(t_19, 8, 8, 128, 64, t_14, 64);
   c_cpu += read_cycles() - t0;
-  CK("19", t_19, 204800);
-  // conv 20.cv1: 1x1 s1, 128->64 canais, 40x40
+  CK("19", t_19, 8192);
+  // conv 20.cv1: 1x1 s1, 128->64 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 128, 64, 40, 40, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_19, w_20_cv1, b_20_cv1, t_mid, NO_ACTIVATION, 0.009151200763881207, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 128, 64, 8, 8, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_19, w_20_cv1, b_20_cv1, t_mid, NO_ACTIVATION, 0.009151204489171505, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 64, t_mid, t_20_cv1, 0.06310783326625824, -7.956031186040491e-05, WS);
+  tiled_isilu_auto(64, 64, t_mid, t_20_cv1, 0.06310779601335526, -7.956015906529501e-05, WS);
   c_isilu += read_cycles() - t1;
-  CK("20.cv1", t_20_cv1, 102400);
-  // conv 20.m0.cv1: 1x1 s1, 64->64 canais, 40x40
+  CK("20.cv1", t_20_cv1, 4096);
+  // conv 20.m0.cv1: 1x1 s1, 64->64 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 64, 64, 40, 40, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_20_cv1, w_20_m0_cv1, b_20_m0_cv1, t_mid, NO_ACTIVATION, 0.007582813501358032, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 64, 64, 8, 8, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_20_cv1, w_20_m0_cv1, b_20_m0_cv1, t_mid, NO_ACTIVATION, 0.0075828139670193195, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 64, t_mid, t_20_m0_cv1, 0.061240311712026596, -7.688315963605419e-05, WS);
+  tiled_isilu_auto(64, 64, t_mid, t_20_m0_cv1, 0.061240315437316895, -7.688315963605419e-05, WS);
   c_isilu += read_cycles() - t1;
-  CK("20.m0.cv1", t_20_m0_cv1, 102400);
-  // conv 20.m0.cv2: 3x3 s1, 64->64 canais, 40x40
+  CK("20.m0.cv1", t_20_m0_cv1, 4096);
+  // conv 20.m0.cv2: 3x3 s1, 64->64 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 64, 64, 40, 40, 1, 1, 1, 1, 3, false, false, false, false, false,
-      t_20_m0_cv1, w_20_m0_cv2, b_20_m0_cv2, t_mid, NO_ACTIVATION, 0.004794110544025898, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 64, 64, 8, 8, 1, 1, 1, 1, 3, false, false, false, false, false,
+      t_20_m0_cv1, w_20_m0_cv2, b_20_m0_cv2, t_mid, NO_ACTIVATION, 0.00479411194100976, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 64, t_mid, t_20_m0_cv2, 0.11428698897361755, -0.00034197259810753167, WS);
+  tiled_isilu_auto(64, 64, t_mid, t_20_m0_cv2, 0.11428698897361755, -0.0003419725690037012, WS);
   c_isilu += read_cycles() - t1;
-  CK("20.m0.cv2", t_20_m0_cv2, 102400);
-  // conv 20.cv2: 1x1 s1, 128->64 canais, 40x40
+  CK("20.m0.cv2", t_20_m0_cv2, 4096);
+  // conv 20.cv2: 1x1 s1, 128->64 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 128, 64, 40, 40, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_19, w_20_cv2, b_20_cv2, t_mid, NO_ACTIVATION, 0.012709109112620354, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 128, 64, 8, 8, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_19, w_20_cv2, b_20_cv2, t_mid, NO_ACTIVATION, 0.012709100730717182, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 64, t_mid, t_20_cv2, 0.08890121430158615, -0.00016096224135253578, WS);
+  tiled_isilu_auto(64, 64, t_mid, t_20_cv2, 0.08890125155448914, -0.00016096243052743375, WS);
   c_isilu += read_cycles() - t1;
-  CK("20.cv2", t_20_cv2, 102400);
+  CK("20.cv2", t_20_cv2, 4096);
   // concat 20.cat = 20.m0.cv2 + 20.cv2
   t0 = read_cycles();
-  concat_nhwc(t_20_cat, 40, 40, 128, 0, t_20_m0_cv2, 64);
-  concat_nhwc(t_20_cat, 40, 40, 128, 64, t_20_cv2, 64);
+  concat_nhwc(t_20_cat, 8, 8, 128, 0, t_20_m0_cv2, 64);
+  concat_nhwc(t_20_cat, 8, 8, 128, 64, t_20_cv2, 64);
   c_cpu += read_cycles() - t0;
-  CK("20.cat", t_20_cat, 204800);
-  // conv 20: 1x1 s1, 128->128 canais, 40x40
+  CK("20.cat", t_20_cat, 8192);
+  // conv 20: 1x1 s1, 128->128 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 128, 128, 40, 40, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_20_cat, w_20, b_20, t_mid, NO_ACTIVATION, 0.00637021753937006, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 128, 128, 8, 8, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_20_cat, w_20, b_20, t_mid, NO_ACTIVATION, 0.006370218470692635, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(1600, 128, t_mid, t_20, 0.2633858919143677, -0.0010752680245786905, WS);
+  tiled_isilu_auto(64, 128, t_mid, t_20, 0.2633858621120453, -0.0010752677917480469, WS);
   c_isilu += read_cycles() - t1;
-  CK("20", t_20, 204800);
-  // conv 21: 3x3 s2, 128->128 canais, 20x20
+  CK("20", t_20, 8192);
+  // conv 21: 3x3 s2, 128->128 canais, 4x4
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 128, 128, 20, 20, 2, 1, 1, 1, 3, false, false, false, false, false,
-      t_20, w_21, b_21, t_mid, NO_ACTIVATION, 0.0069061447866261005, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 128, 128, 4, 4, 2, 1, 1, 1, 3, false, false, false, false, false,
+      t_20, w_21, b_21, t_mid, NO_ACTIVATION, 0.006906149908900261, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(400, 128, t_mid, t_21, 0.08976577967405319, -0.00012489876826293766, WS);
+  tiled_isilu_auto(16, 128, t_mid, t_21, 0.08976570516824722, -0.00012489856453612447, WS);
   c_isilu += read_cycles() - t1;
-  CK("21", t_21, 51200);
+  CK("21", t_21, 2048);
   // concat 22 = 21 + 10
   t0 = read_cycles();
-  concat_nhwc(t_22, 20, 20, 256, 0, t_21, 128);
-  concat_nhwc(t_22, 20, 20, 256, 128, t_10, 128);
+  concat_nhwc(t_22, 4, 4, 256, 0, t_21, 128);
+  concat_nhwc(t_22, 4, 4, 256, 128, t_10, 128);
   c_cpu += read_cycles() - t0;
-  CK("22", t_22, 102400);
-  // conv 23.cv1: 1x1 s1, 256->128 canais, 20x20
+  CK("22", t_22, 4096);
+  // conv 23.cv1: 1x1 s1, 256->128 canais, 4x4
   t0 = read_cycles();
-  tiled_conv_auto(1, 20, 20, 256, 128, 20, 20, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_22, w_23_cv1, b_23_cv1, t_mid, NO_ACTIVATION, 0.0077261547558009624, 1, 0, 0, WS);
+  tiled_conv_auto(1, 4, 4, 256, 128, 4, 4, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_22, w_23_cv1, b_23_cv1, t_mid, NO_ACTIVATION, 0.007726156618446112, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(400, 128, t_mid, t_23_cv1, 0.11996093392372131, -0.0002937516546808183, WS);
+  tiled_isilu_auto(16, 128, t_mid, t_23_cv1, 0.11996079981327057, -0.0002937507815659046, WS);
   c_isilu += read_cycles() - t1;
-  CK("23.cv1", t_23_cv1, 51200);
-  // conv 23.m0.cv1: 1x1 s1, 128->128 canais, 20x20
+  CK("23.cv1", t_23_cv1, 2048);
+  // conv 23.m0.cv1: 1x1 s1, 128->128 canais, 4x4
   t0 = read_cycles();
-  tiled_conv_auto(1, 20, 20, 128, 128, 20, 20, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_23_cv1, w_23_m0_cv1, b_23_m0_cv1, t_mid, NO_ACTIVATION, 0.010306162759661674, 1, 0, 0, WS);
+  tiled_conv_auto(1, 4, 4, 128, 128, 4, 4, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_23_cv1, w_23_m0_cv1, b_23_m0_cv1, t_mid, NO_ACTIVATION, 0.01030615996569395, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(400, 128, t_mid, t_23_m0_cv1, 0.08642017841339111, -0.00016670483455527574, WS);
+  tiled_isilu_auto(16, 128, t_mid, t_23_m0_cv1, 0.08642017841339111, -0.00016670483455527574, WS);
   c_isilu += read_cycles() - t1;
-  CK("23.m0.cv1", t_23_m0_cv1, 51200);
-  // conv 23.m0.cv2: 3x3 s1, 128->128 canais, 20x20
+  CK("23.m0.cv1", t_23_m0_cv1, 2048);
+  // conv 23.m0.cv2: 3x3 s1, 128->128 canais, 4x4
   t0 = read_cycles();
-  tiled_conv_auto(1, 20, 20, 128, 128, 20, 20, 1, 1, 1, 1, 3, false, false, false, false, false,
-      t_23_m0_cv1, w_23_m0_cv2, b_23_m0_cv2, t_mid, NO_ACTIVATION, 0.004353267606347799, 1, 0, 0, WS);
+  tiled_conv_auto(1, 4, 4, 128, 128, 4, 4, 1, 1, 1, 1, 3, false, false, false, false, false,
+      t_23_m0_cv1, w_23_m0_cv2, b_23_m0_cv2, t_mid, NO_ACTIVATION, 0.004353266209363937, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(400, 128, t_mid, t_23_m0_cv2, 0.13032172620296478, -0.000416553724789992, WS);
+  tiled_isilu_auto(16, 128, t_mid, t_23_m0_cv2, 0.13032177090644836, -0.00041655381210148335, WS);
   c_isilu += read_cycles() - t1;
-  CK("23.m0.cv2", t_23_m0_cv2, 51200);
-  // conv 23.cv2: 1x1 s1, 256->128 canais, 20x20
+  CK("23.m0.cv2", t_23_m0_cv2, 2048);
+  // conv 23.cv2: 1x1 s1, 256->128 canais, 4x4
   t0 = read_cycles();
-  tiled_conv_auto(1, 20, 20, 256, 128, 20, 20, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_22, w_23_cv2, b_23_cv2, t_mid, NO_ACTIVATION, 0.0058882650919258595, 1, 0, 0, WS);
+  tiled_conv_auto(1, 4, 4, 256, 128, 4, 4, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_22, w_23_cv2, b_23_cv2, t_mid, NO_ACTIVATION, 0.005888258572667837, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(400, 128, t_mid, t_23_cv2, 0.12749083340168, -0.0003899935691151768, WS);
+  tiled_isilu_auto(16, 128, t_mid, t_23_cv2, 0.12749086320400238, -0.0003899935109075159, WS);
   c_isilu += read_cycles() - t1;
-  CK("23.cv2", t_23_cv2, 51200);
+  CK("23.cv2", t_23_cv2, 2048);
   // concat 23.cat = 23.m0.cv2 + 23.cv2
   t0 = read_cycles();
-  concat_nhwc(t_23_cat, 20, 20, 256, 0, t_23_m0_cv2, 128);
-  concat_nhwc(t_23_cat, 20, 20, 256, 128, t_23_cv2, 128);
+  concat_nhwc(t_23_cat, 4, 4, 256, 0, t_23_m0_cv2, 128);
+  concat_nhwc(t_23_cat, 4, 4, 256, 128, t_23_cv2, 128);
   c_cpu += read_cycles() - t0;
-  CK("23.cat", t_23_cat, 102400);
-  // conv 23: 1x1 s1, 256->256 canais, 20x20
+  CK("23.cat", t_23_cat, 4096);
+  // conv 23: 1x1 s1, 256->256 canais, 4x4
   t0 = read_cycles();
-  tiled_conv_auto(1, 20, 20, 256, 256, 20, 20, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_23_cat, w_23, b_23, t_mid, NO_ACTIVATION, 0.006066125817596912, 1, 0, 0, WS);
+  tiled_conv_auto(1, 4, 4, 256, 256, 4, 4, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_23_cat, w_23, b_23, t_mid, NO_ACTIVATION, 0.006066130008548498, 1, 0, 0, WS);
   gemmini_fence();
   t1 = read_cycles(); c_conv += t1 - t0;
-  tiled_isilu_auto(400, 256, t_mid, t_23, 0.23298664391040802, -0.0008413830073550344, WS);
+  tiled_isilu_auto(16, 256, t_mid, t_23, 0.2329866737127304, -0.000841383240185678, WS);
   c_isilu += read_cycles() - t1;
-  CK("23", t_23, 102400);
-  // conv 24.d0: 1x1 s1, 64->255 canais, 80x80
+  CK("23", t_23, 4096);
+  // conv 24.d0: 1x1 s1, 64->255 canais, 16x16
   t0 = read_cycles();
-  tiled_conv_auto(1, 80, 80, 64, 255, 80, 80, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_17, w_24_d0, b_24_d0, t_24_d0, NO_ACTIVATION, 0.0061538610607385635, 1, 0, 0, WS);
+  tiled_conv_auto(1, 16, 16, 64, 255, 16, 16, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_17, w_24_d0, b_24_d0, t_24_d0, NO_ACTIVATION, 0.006153865251690149, 1, 0, 0, WS);
   gemmini_fence();
   c_conv += read_cycles() - t0;
-  CK("24.d0", t_24_d0, 1632000);
-  // conv 24.d1: 1x1 s1, 128->255 canais, 40x40
+  CK("24.d0", t_24_d0, 65280);
+  // conv 24.d1: 1x1 s1, 128->255 canais, 8x8
   t0 = read_cycles();
-  tiled_conv_auto(1, 40, 40, 128, 255, 40, 40, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_20, w_24_d1, b_24_d1, t_24_d1, NO_ACTIVATION, 0.006480304524302483, 1, 0, 0, WS);
+  tiled_conv_auto(1, 8, 8, 128, 255, 8, 8, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_20, w_24_d1, b_24_d1, t_24_d1, NO_ACTIVATION, 0.006480300799012184, 1, 0, 0, WS);
   gemmini_fence();
   c_conv += read_cycles() - t0;
-  CK("24.d1", t_24_d1, 408000);
-  // conv 24.d2: 1x1 s1, 256->255 canais, 20x20
+  CK("24.d1", t_24_d1, 16320);
+  // conv 24.d2: 1x1 s1, 256->255 canais, 4x4
   t0 = read_cycles();
-  tiled_conv_auto(1, 20, 20, 256, 255, 20, 20, 1, 1, 1, 0, 1, false, false, false, false, false,
-      t_23, w_24_d2, b_24_d2, t_24_d2, NO_ACTIVATION, 0.008665303699672222, 1, 0, 0, WS);
+  tiled_conv_auto(1, 4, 4, 256, 255, 4, 4, 1, 1, 1, 0, 1, false, false, false, false, false,
+      t_23, w_24_d2, b_24_d2, t_24_d2, NO_ACTIVATION, 0.008665299974381924, 1, 0, 0, WS);
   gemmini_fence();
   c_conv += read_cycles() - t0;
-  CK("24.d2", t_24_d2, 102000);
+  CK("24.d2", t_24_d2, 4080);
 }
 
 #ifdef __linux__
@@ -705,180 +705,180 @@ static void rede(void) {
 // (no Linux, os testes do Gemmini fazem o mesmo com mlockall).
 static void toca_memoria(void) {
   volatile long long soma = 0;
-  for (size_t i = 0; i < 1638400; i += 4096) ((volatile elem_t *)t_0)[i] = 0;
-  ((volatile elem_t *)t_0)[1638399] = 0;
-  for (size_t i = 0; i < 819200; i += 4096) ((volatile elem_t *)t_1)[i] = 0;
-  ((volatile elem_t *)t_1)[819199] = 0;
-  for (size_t i = 0; i < 409600; i += 4096) ((volatile elem_t *)t_2_cv1)[i] = 0;
-  ((volatile elem_t *)t_2_cv1)[409599] = 0;
-  for (size_t i = 0; i < 409600; i += 4096) ((volatile elem_t *)t_2_m0_cv1)[i] = 0;
-  ((volatile elem_t *)t_2_m0_cv1)[409599] = 0;
-  for (size_t i = 0; i < 409600; i += 4096) ((volatile elem_t *)t_2_m0_cv2)[i] = 0;
-  ((volatile elem_t *)t_2_m0_cv2)[409599] = 0;
-  for (size_t i = 0; i < 409600; i += 4096) ((volatile elem_t *)t_2_m0)[i] = 0;
-  ((volatile elem_t *)t_2_m0)[409599] = 0;
-  for (size_t i = 0; i < 409600; i += 4096) ((volatile elem_t *)t_2_cv2)[i] = 0;
-  ((volatile elem_t *)t_2_cv2)[409599] = 0;
-  for (size_t i = 0; i < 819200; i += 4096) ((volatile elem_t *)t_2_cat)[i] = 0;
-  ((volatile elem_t *)t_2_cat)[819199] = 0;
-  for (size_t i = 0; i < 819200; i += 4096) ((volatile elem_t *)t_2)[i] = 0;
-  ((volatile elem_t *)t_2)[819199] = 0;
-  for (size_t i = 0; i < 409600; i += 4096) ((volatile elem_t *)t_3)[i] = 0;
-  ((volatile elem_t *)t_3)[409599] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_4_cv1)[i] = 0;
-  ((volatile elem_t *)t_4_cv1)[204799] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_4_m0_cv1)[i] = 0;
-  ((volatile elem_t *)t_4_m0_cv1)[204799] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_4_m0_cv2)[i] = 0;
-  ((volatile elem_t *)t_4_m0_cv2)[204799] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_4_m0)[i] = 0;
-  ((volatile elem_t *)t_4_m0)[204799] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_4_m1_cv1)[i] = 0;
-  ((volatile elem_t *)t_4_m1_cv1)[204799] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_4_m1_cv2)[i] = 0;
-  ((volatile elem_t *)t_4_m1_cv2)[204799] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_4_m1)[i] = 0;
-  ((volatile elem_t *)t_4_m1)[204799] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_4_cv2)[i] = 0;
-  ((volatile elem_t *)t_4_cv2)[204799] = 0;
-  for (size_t i = 0; i < 409600; i += 4096) ((volatile elem_t *)t_4_cat)[i] = 0;
-  ((volatile elem_t *)t_4_cat)[409599] = 0;
-  for (size_t i = 0; i < 409600; i += 4096) ((volatile elem_t *)t_4)[i] = 0;
-  ((volatile elem_t *)t_4)[409599] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_5)[i] = 0;
-  ((volatile elem_t *)t_5)[204799] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_6_cv1)[i] = 0;
-  ((volatile elem_t *)t_6_cv1)[102399] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_6_m0_cv1)[i] = 0;
-  ((volatile elem_t *)t_6_m0_cv1)[102399] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_6_m0_cv2)[i] = 0;
-  ((volatile elem_t *)t_6_m0_cv2)[102399] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_6_m0)[i] = 0;
-  ((volatile elem_t *)t_6_m0)[102399] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_6_m1_cv1)[i] = 0;
-  ((volatile elem_t *)t_6_m1_cv1)[102399] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_6_m1_cv2)[i] = 0;
-  ((volatile elem_t *)t_6_m1_cv2)[102399] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_6_m1)[i] = 0;
-  ((volatile elem_t *)t_6_m1)[102399] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_6_m2_cv1)[i] = 0;
-  ((volatile elem_t *)t_6_m2_cv1)[102399] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_6_m2_cv2)[i] = 0;
-  ((volatile elem_t *)t_6_m2_cv2)[102399] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_6_m2)[i] = 0;
-  ((volatile elem_t *)t_6_m2)[102399] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_6_cv2)[i] = 0;
-  ((volatile elem_t *)t_6_cv2)[102399] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_6_cat)[i] = 0;
-  ((volatile elem_t *)t_6_cat)[204799] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_6)[i] = 0;
-  ((volatile elem_t *)t_6)[204799] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_7)[i] = 0;
-  ((volatile elem_t *)t_7)[102399] = 0;
-  for (size_t i = 0; i < 51200; i += 4096) ((volatile elem_t *)t_8_cv1)[i] = 0;
-  ((volatile elem_t *)t_8_cv1)[51199] = 0;
-  for (size_t i = 0; i < 51200; i += 4096) ((volatile elem_t *)t_8_m0_cv1)[i] = 0;
-  ((volatile elem_t *)t_8_m0_cv1)[51199] = 0;
-  for (size_t i = 0; i < 51200; i += 4096) ((volatile elem_t *)t_8_m0_cv2)[i] = 0;
-  ((volatile elem_t *)t_8_m0_cv2)[51199] = 0;
-  for (size_t i = 0; i < 51200; i += 4096) ((volatile elem_t *)t_8_m0)[i] = 0;
-  ((volatile elem_t *)t_8_m0)[51199] = 0;
-  for (size_t i = 0; i < 51200; i += 4096) ((volatile elem_t *)t_8_cv2)[i] = 0;
-  ((volatile elem_t *)t_8_cv2)[51199] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_8_cat)[i] = 0;
-  ((volatile elem_t *)t_8_cat)[102399] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_8)[i] = 0;
-  ((volatile elem_t *)t_8)[102399] = 0;
-  for (size_t i = 0; i < 51200; i += 4096) ((volatile elem_t *)t_9_cv1)[i] = 0;
-  ((volatile elem_t *)t_9_cv1)[51199] = 0;
-  for (size_t i = 0; i < 51200; i += 4096) ((volatile elem_t *)t_9_mp1)[i] = 0;
-  ((volatile elem_t *)t_9_mp1)[51199] = 0;
-  for (size_t i = 0; i < 51200; i += 4096) ((volatile elem_t *)t_9_mp2)[i] = 0;
-  ((volatile elem_t *)t_9_mp2)[51199] = 0;
-  for (size_t i = 0; i < 51200; i += 4096) ((volatile elem_t *)t_9_mp3)[i] = 0;
-  ((volatile elem_t *)t_9_mp3)[51199] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_9_cat)[i] = 0;
-  ((volatile elem_t *)t_9_cat)[204799] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_9)[i] = 0;
-  ((volatile elem_t *)t_9)[102399] = 0;
-  for (size_t i = 0; i < 51200; i += 4096) ((volatile elem_t *)t_10)[i] = 0;
-  ((volatile elem_t *)t_10)[51199] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_11)[i] = 0;
-  ((volatile elem_t *)t_11)[204799] = 0;
-  for (size_t i = 0; i < 409600; i += 4096) ((volatile elem_t *)t_12)[i] = 0;
-  ((volatile elem_t *)t_12)[409599] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_13_cv1)[i] = 0;
-  ((volatile elem_t *)t_13_cv1)[102399] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_13_m0_cv1)[i] = 0;
-  ((volatile elem_t *)t_13_m0_cv1)[102399] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_13_m0_cv2)[i] = 0;
-  ((volatile elem_t *)t_13_m0_cv2)[102399] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_13_cv2)[i] = 0;
-  ((volatile elem_t *)t_13_cv2)[102399] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_13_cat)[i] = 0;
-  ((volatile elem_t *)t_13_cat)[204799] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_13)[i] = 0;
-  ((volatile elem_t *)t_13)[204799] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_14)[i] = 0;
-  ((volatile elem_t *)t_14)[102399] = 0;
-  for (size_t i = 0; i < 409600; i += 4096) ((volatile elem_t *)t_15)[i] = 0;
-  ((volatile elem_t *)t_15)[409599] = 0;
-  for (size_t i = 0; i < 819200; i += 4096) ((volatile elem_t *)t_16)[i] = 0;
-  ((volatile elem_t *)t_16)[819199] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_17_cv1)[i] = 0;
-  ((volatile elem_t *)t_17_cv1)[204799] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_17_m0_cv1)[i] = 0;
-  ((volatile elem_t *)t_17_m0_cv1)[204799] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_17_m0_cv2)[i] = 0;
-  ((volatile elem_t *)t_17_m0_cv2)[204799] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_17_cv2)[i] = 0;
-  ((volatile elem_t *)t_17_cv2)[204799] = 0;
-  for (size_t i = 0; i < 409600; i += 4096) ((volatile elem_t *)t_17_cat)[i] = 0;
-  ((volatile elem_t *)t_17_cat)[409599] = 0;
-  for (size_t i = 0; i < 409600; i += 4096) ((volatile elem_t *)t_17)[i] = 0;
-  ((volatile elem_t *)t_17)[409599] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_18)[i] = 0;
-  ((volatile elem_t *)t_18)[102399] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_19)[i] = 0;
-  ((volatile elem_t *)t_19)[204799] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_20_cv1)[i] = 0;
-  ((volatile elem_t *)t_20_cv1)[102399] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_20_m0_cv1)[i] = 0;
-  ((volatile elem_t *)t_20_m0_cv1)[102399] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_20_m0_cv2)[i] = 0;
-  ((volatile elem_t *)t_20_m0_cv2)[102399] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_20_cv2)[i] = 0;
-  ((volatile elem_t *)t_20_cv2)[102399] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_20_cat)[i] = 0;
-  ((volatile elem_t *)t_20_cat)[204799] = 0;
-  for (size_t i = 0; i < 204800; i += 4096) ((volatile elem_t *)t_20)[i] = 0;
-  ((volatile elem_t *)t_20)[204799] = 0;
-  for (size_t i = 0; i < 51200; i += 4096) ((volatile elem_t *)t_21)[i] = 0;
-  ((volatile elem_t *)t_21)[51199] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_22)[i] = 0;
-  ((volatile elem_t *)t_22)[102399] = 0;
-  for (size_t i = 0; i < 51200; i += 4096) ((volatile elem_t *)t_23_cv1)[i] = 0;
-  ((volatile elem_t *)t_23_cv1)[51199] = 0;
-  for (size_t i = 0; i < 51200; i += 4096) ((volatile elem_t *)t_23_m0_cv1)[i] = 0;
-  ((volatile elem_t *)t_23_m0_cv1)[51199] = 0;
-  for (size_t i = 0; i < 51200; i += 4096) ((volatile elem_t *)t_23_m0_cv2)[i] = 0;
-  ((volatile elem_t *)t_23_m0_cv2)[51199] = 0;
-  for (size_t i = 0; i < 51200; i += 4096) ((volatile elem_t *)t_23_cv2)[i] = 0;
-  ((volatile elem_t *)t_23_cv2)[51199] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_23_cat)[i] = 0;
-  ((volatile elem_t *)t_23_cat)[102399] = 0;
-  for (size_t i = 0; i < 102400; i += 4096) ((volatile elem_t *)t_23)[i] = 0;
-  ((volatile elem_t *)t_23)[102399] = 0;
-  for (size_t i = 0; i < 1632000; i += 4096) ((volatile elem_t *)t_24_d0)[i] = 0;
-  ((volatile elem_t *)t_24_d0)[1631999] = 0;
-  for (size_t i = 0; i < 408000; i += 4096) ((volatile elem_t *)t_24_d1)[i] = 0;
-  ((volatile elem_t *)t_24_d1)[407999] = 0;
-  for (size_t i = 0; i < 102000; i += 4096) ((volatile elem_t *)t_24_d2)[i] = 0;
-  ((volatile elem_t *)t_24_d2)[101999] = 0;
-  for (size_t i = 0; i < 1638400; i += 4096) ((volatile elem_t *)t_mid)[i] = 0;
-  ((volatile elem_t *)t_mid)[1638399] = 0;
-  for (size_t i = 0; i < 1228800; i += 4096) ((volatile elem_t *)t_img)[i] = 0;
-  ((volatile elem_t *)t_img)[1228799] = 0;
+  for (size_t i = 0; i < 65536; i += 4096) ((volatile elem_t *)t_0)[i] = 0;
+  ((volatile elem_t *)t_0)[65535] = 0;
+  for (size_t i = 0; i < 32768; i += 4096) ((volatile elem_t *)t_1)[i] = 0;
+  ((volatile elem_t *)t_1)[32767] = 0;
+  for (size_t i = 0; i < 16384; i += 4096) ((volatile elem_t *)t_2_cv1)[i] = 0;
+  ((volatile elem_t *)t_2_cv1)[16383] = 0;
+  for (size_t i = 0; i < 16384; i += 4096) ((volatile elem_t *)t_2_m0_cv1)[i] = 0;
+  ((volatile elem_t *)t_2_m0_cv1)[16383] = 0;
+  for (size_t i = 0; i < 16384; i += 4096) ((volatile elem_t *)t_2_m0_cv2)[i] = 0;
+  ((volatile elem_t *)t_2_m0_cv2)[16383] = 0;
+  for (size_t i = 0; i < 16384; i += 4096) ((volatile elem_t *)t_2_m0)[i] = 0;
+  ((volatile elem_t *)t_2_m0)[16383] = 0;
+  for (size_t i = 0; i < 16384; i += 4096) ((volatile elem_t *)t_2_cv2)[i] = 0;
+  ((volatile elem_t *)t_2_cv2)[16383] = 0;
+  for (size_t i = 0; i < 32768; i += 4096) ((volatile elem_t *)t_2_cat)[i] = 0;
+  ((volatile elem_t *)t_2_cat)[32767] = 0;
+  for (size_t i = 0; i < 32768; i += 4096) ((volatile elem_t *)t_2)[i] = 0;
+  ((volatile elem_t *)t_2)[32767] = 0;
+  for (size_t i = 0; i < 16384; i += 4096) ((volatile elem_t *)t_3)[i] = 0;
+  ((volatile elem_t *)t_3)[16383] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_4_cv1)[i] = 0;
+  ((volatile elem_t *)t_4_cv1)[8191] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_4_m0_cv1)[i] = 0;
+  ((volatile elem_t *)t_4_m0_cv1)[8191] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_4_m0_cv2)[i] = 0;
+  ((volatile elem_t *)t_4_m0_cv2)[8191] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_4_m0)[i] = 0;
+  ((volatile elem_t *)t_4_m0)[8191] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_4_m1_cv1)[i] = 0;
+  ((volatile elem_t *)t_4_m1_cv1)[8191] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_4_m1_cv2)[i] = 0;
+  ((volatile elem_t *)t_4_m1_cv2)[8191] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_4_m1)[i] = 0;
+  ((volatile elem_t *)t_4_m1)[8191] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_4_cv2)[i] = 0;
+  ((volatile elem_t *)t_4_cv2)[8191] = 0;
+  for (size_t i = 0; i < 16384; i += 4096) ((volatile elem_t *)t_4_cat)[i] = 0;
+  ((volatile elem_t *)t_4_cat)[16383] = 0;
+  for (size_t i = 0; i < 16384; i += 4096) ((volatile elem_t *)t_4)[i] = 0;
+  ((volatile elem_t *)t_4)[16383] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_5)[i] = 0;
+  ((volatile elem_t *)t_5)[8191] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_6_cv1)[i] = 0;
+  ((volatile elem_t *)t_6_cv1)[4095] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_6_m0_cv1)[i] = 0;
+  ((volatile elem_t *)t_6_m0_cv1)[4095] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_6_m0_cv2)[i] = 0;
+  ((volatile elem_t *)t_6_m0_cv2)[4095] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_6_m0)[i] = 0;
+  ((volatile elem_t *)t_6_m0)[4095] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_6_m1_cv1)[i] = 0;
+  ((volatile elem_t *)t_6_m1_cv1)[4095] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_6_m1_cv2)[i] = 0;
+  ((volatile elem_t *)t_6_m1_cv2)[4095] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_6_m1)[i] = 0;
+  ((volatile elem_t *)t_6_m1)[4095] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_6_m2_cv1)[i] = 0;
+  ((volatile elem_t *)t_6_m2_cv1)[4095] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_6_m2_cv2)[i] = 0;
+  ((volatile elem_t *)t_6_m2_cv2)[4095] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_6_m2)[i] = 0;
+  ((volatile elem_t *)t_6_m2)[4095] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_6_cv2)[i] = 0;
+  ((volatile elem_t *)t_6_cv2)[4095] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_6_cat)[i] = 0;
+  ((volatile elem_t *)t_6_cat)[8191] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_6)[i] = 0;
+  ((volatile elem_t *)t_6)[8191] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_7)[i] = 0;
+  ((volatile elem_t *)t_7)[4095] = 0;
+  for (size_t i = 0; i < 2048; i += 4096) ((volatile elem_t *)t_8_cv1)[i] = 0;
+  ((volatile elem_t *)t_8_cv1)[2047] = 0;
+  for (size_t i = 0; i < 2048; i += 4096) ((volatile elem_t *)t_8_m0_cv1)[i] = 0;
+  ((volatile elem_t *)t_8_m0_cv1)[2047] = 0;
+  for (size_t i = 0; i < 2048; i += 4096) ((volatile elem_t *)t_8_m0_cv2)[i] = 0;
+  ((volatile elem_t *)t_8_m0_cv2)[2047] = 0;
+  for (size_t i = 0; i < 2048; i += 4096) ((volatile elem_t *)t_8_m0)[i] = 0;
+  ((volatile elem_t *)t_8_m0)[2047] = 0;
+  for (size_t i = 0; i < 2048; i += 4096) ((volatile elem_t *)t_8_cv2)[i] = 0;
+  ((volatile elem_t *)t_8_cv2)[2047] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_8_cat)[i] = 0;
+  ((volatile elem_t *)t_8_cat)[4095] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_8)[i] = 0;
+  ((volatile elem_t *)t_8)[4095] = 0;
+  for (size_t i = 0; i < 2048; i += 4096) ((volatile elem_t *)t_9_cv1)[i] = 0;
+  ((volatile elem_t *)t_9_cv1)[2047] = 0;
+  for (size_t i = 0; i < 2048; i += 4096) ((volatile elem_t *)t_9_mp1)[i] = 0;
+  ((volatile elem_t *)t_9_mp1)[2047] = 0;
+  for (size_t i = 0; i < 2048; i += 4096) ((volatile elem_t *)t_9_mp2)[i] = 0;
+  ((volatile elem_t *)t_9_mp2)[2047] = 0;
+  for (size_t i = 0; i < 2048; i += 4096) ((volatile elem_t *)t_9_mp3)[i] = 0;
+  ((volatile elem_t *)t_9_mp3)[2047] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_9_cat)[i] = 0;
+  ((volatile elem_t *)t_9_cat)[8191] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_9)[i] = 0;
+  ((volatile elem_t *)t_9)[4095] = 0;
+  for (size_t i = 0; i < 2048; i += 4096) ((volatile elem_t *)t_10)[i] = 0;
+  ((volatile elem_t *)t_10)[2047] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_11)[i] = 0;
+  ((volatile elem_t *)t_11)[8191] = 0;
+  for (size_t i = 0; i < 16384; i += 4096) ((volatile elem_t *)t_12)[i] = 0;
+  ((volatile elem_t *)t_12)[16383] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_13_cv1)[i] = 0;
+  ((volatile elem_t *)t_13_cv1)[4095] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_13_m0_cv1)[i] = 0;
+  ((volatile elem_t *)t_13_m0_cv1)[4095] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_13_m0_cv2)[i] = 0;
+  ((volatile elem_t *)t_13_m0_cv2)[4095] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_13_cv2)[i] = 0;
+  ((volatile elem_t *)t_13_cv2)[4095] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_13_cat)[i] = 0;
+  ((volatile elem_t *)t_13_cat)[8191] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_13)[i] = 0;
+  ((volatile elem_t *)t_13)[8191] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_14)[i] = 0;
+  ((volatile elem_t *)t_14)[4095] = 0;
+  for (size_t i = 0; i < 16384; i += 4096) ((volatile elem_t *)t_15)[i] = 0;
+  ((volatile elem_t *)t_15)[16383] = 0;
+  for (size_t i = 0; i < 32768; i += 4096) ((volatile elem_t *)t_16)[i] = 0;
+  ((volatile elem_t *)t_16)[32767] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_17_cv1)[i] = 0;
+  ((volatile elem_t *)t_17_cv1)[8191] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_17_m0_cv1)[i] = 0;
+  ((volatile elem_t *)t_17_m0_cv1)[8191] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_17_m0_cv2)[i] = 0;
+  ((volatile elem_t *)t_17_m0_cv2)[8191] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_17_cv2)[i] = 0;
+  ((volatile elem_t *)t_17_cv2)[8191] = 0;
+  for (size_t i = 0; i < 16384; i += 4096) ((volatile elem_t *)t_17_cat)[i] = 0;
+  ((volatile elem_t *)t_17_cat)[16383] = 0;
+  for (size_t i = 0; i < 16384; i += 4096) ((volatile elem_t *)t_17)[i] = 0;
+  ((volatile elem_t *)t_17)[16383] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_18)[i] = 0;
+  ((volatile elem_t *)t_18)[4095] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_19)[i] = 0;
+  ((volatile elem_t *)t_19)[8191] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_20_cv1)[i] = 0;
+  ((volatile elem_t *)t_20_cv1)[4095] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_20_m0_cv1)[i] = 0;
+  ((volatile elem_t *)t_20_m0_cv1)[4095] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_20_m0_cv2)[i] = 0;
+  ((volatile elem_t *)t_20_m0_cv2)[4095] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_20_cv2)[i] = 0;
+  ((volatile elem_t *)t_20_cv2)[4095] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_20_cat)[i] = 0;
+  ((volatile elem_t *)t_20_cat)[8191] = 0;
+  for (size_t i = 0; i < 8192; i += 4096) ((volatile elem_t *)t_20)[i] = 0;
+  ((volatile elem_t *)t_20)[8191] = 0;
+  for (size_t i = 0; i < 2048; i += 4096) ((volatile elem_t *)t_21)[i] = 0;
+  ((volatile elem_t *)t_21)[2047] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_22)[i] = 0;
+  ((volatile elem_t *)t_22)[4095] = 0;
+  for (size_t i = 0; i < 2048; i += 4096) ((volatile elem_t *)t_23_cv1)[i] = 0;
+  ((volatile elem_t *)t_23_cv1)[2047] = 0;
+  for (size_t i = 0; i < 2048; i += 4096) ((volatile elem_t *)t_23_m0_cv1)[i] = 0;
+  ((volatile elem_t *)t_23_m0_cv1)[2047] = 0;
+  for (size_t i = 0; i < 2048; i += 4096) ((volatile elem_t *)t_23_m0_cv2)[i] = 0;
+  ((volatile elem_t *)t_23_m0_cv2)[2047] = 0;
+  for (size_t i = 0; i < 2048; i += 4096) ((volatile elem_t *)t_23_cv2)[i] = 0;
+  ((volatile elem_t *)t_23_cv2)[2047] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_23_cat)[i] = 0;
+  ((volatile elem_t *)t_23_cat)[4095] = 0;
+  for (size_t i = 0; i < 4096; i += 4096) ((volatile elem_t *)t_23)[i] = 0;
+  ((volatile elem_t *)t_23)[4095] = 0;
+  for (size_t i = 0; i < 65280; i += 4096) ((volatile elem_t *)t_24_d0)[i] = 0;
+  ((volatile elem_t *)t_24_d0)[65279] = 0;
+  for (size_t i = 0; i < 16320; i += 4096) ((volatile elem_t *)t_24_d1)[i] = 0;
+  ((volatile elem_t *)t_24_d1)[16319] = 0;
+  for (size_t i = 0; i < 4080; i += 4096) ((volatile elem_t *)t_24_d2)[i] = 0;
+  ((volatile elem_t *)t_24_d2)[4079] = 0;
+  for (size_t i = 0; i < 65536; i += 4096) ((volatile elem_t *)t_mid)[i] = 0;
+  ((volatile elem_t *)t_mid)[65535] = 0;
+  for (size_t i = 0; i < 49152; i += 4096) ((volatile elem_t *)t_img)[i] = 0;
+  ((volatile elem_t *)t_img)[49151] = 0;
   for (size_t i = 0; i < 1728; i += 4096) soma += ((volatile const elem_t *)w_0)[i];
   soma += ((volatile const elem_t *)w_0)[1727];
   for (size_t i = 0; i < 16; i += 1024) soma += ((volatile const acc_t *)b_0)[i];
@@ -1130,12 +1130,12 @@ static int lote(const char * arquivo, int max) {
   ck_ligado = 0;
   toca_memoria();
   int k = 0;
-  while (k < max && fread(t_img, 1, 1228800, f) == 1228800) {
+  while (k < max && fread(t_img, 1, 49152, f) == 49152) {
     rede();
     printf("I %d", k);
-    { long long s = 0, h = 0; for (size_t i = 0; i < 1632000; i++) { s += t_24_d0[i]; h += (long long)((i % 251) + 1) * t_24_d0[i]; } printf(" %lld %lld", s, h); }
-    { long long s = 0, h = 0; for (size_t i = 0; i < 408000; i++) { s += t_24_d1[i]; h += (long long)((i % 251) + 1) * t_24_d1[i]; } printf(" %lld %lld", s, h); }
-    { long long s = 0, h = 0; for (size_t i = 0; i < 102000; i++) { s += t_24_d2[i]; h += (long long)((i % 251) + 1) * t_24_d2[i]; } printf(" %lld %lld", s, h); }
+    { long long s = 0, h = 0; for (size_t i = 0; i < 65280; i++) { s += t_24_d0[i]; h += (long long)((i % 251) + 1) * t_24_d0[i]; } printf(" %lld %lld", s, h); }
+    { long long s = 0, h = 0; for (size_t i = 0; i < 16320; i++) { s += t_24_d1[i]; h += (long long)((i % 251) + 1) * t_24_d1[i]; } printf(" %lld %lld", s, h); }
+    { long long s = 0, h = 0; for (size_t i = 0; i < 4080; i++) { s += t_24_d2[i]; h += (long long)((i % 251) + 1) * t_24_d2[i]; } printf(" %lld %lld", s, h); }
     printf("\n");
     k++;
   }
@@ -1153,9 +1153,9 @@ int main(int argc, char ** argv) {
   uint64_t t0;
   rede();
   static const nivel_t niveis[3] = {
-    {t_24_d0, 80, 80, 0.20580823719501495, 8.0, {{10.0, 13.0}, {16.0, 30.0}, {33.0, 23.0}}},
-    {t_24_d1, 40, 40, 0.18783126771450043, 16.0, {{30.0, 61.0}, {62.0, 45.0}, {59.0, 119.0}}},
-    {t_24_d2, 20, 20, 0.11712335050106049, 32.0, {{116.0, 90.0}, {156.0, 198.0}, {373.0, 326.0}}},
+    {t_24_d0, 16, 16, 0.20580826699733734, 8.0, {{10.0, 13.0}, {16.0, 30.0}, {33.0, 23.0}}},
+    {t_24_d1, 8, 8, 0.1878313571214676, 16.0, {{30.0, 61.0}, {62.0, 45.0}, {59.0, 119.0}}},
+    {t_24_d2, 4, 4, 0.11712341755628586, 32.0, {{116.0, 90.0}, {156.0, 198.0}, {373.0, 326.0}}},
   };
   t0 = read_cycles();
   int n_det = yolo_decode_nms(niveis, 3, 0.25f, 0.45f);

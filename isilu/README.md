@@ -65,6 +65,39 @@ não entra na versão B, porque pode ser feita uma vez só. O tempo da conv sozi
 diferença: (conv + i-SiLU no Gemmini) − (i-SiLU no Gemmini medida sozinha). Configuração com um
 núcleo Rocket e a matriz 16×16 padrão do Gemmini.
 
+### YOLOv5n completa no RTL
+
+A rede inteira (imagem `bus.jpg` em 128×128, 60 convoluções, somas residuais, SPPF, upsample,
+concat, cabeça e NMS) rodou no Verilator em duas versões geradas pelo `yolo_int.py gera`, que
+só diferem em onde a SiLU é feita: `yolov5n.c` (i-SiLU no Gemmini) e `yolov5n_silucpu.c`
+(`--silu cpu`: SiLU na CPU por tabela de 256 entradas por conv, montada pelo gerador com o mesmo
+modelo bit a bit). As convoluções estão no Gemmini nas duas. Nas duas versões, os 86 tensores
+(imagem + 85 intermediários) são idênticos aos do modelo em Python e as 3 detecções são as mesmas.
+
+| Parte (ciclos no RTL) | i-SiLU no Gemmini | SiLU na CPU (tabela) |
+|---|---|---|
+| Convoluções (Gemmini) | 1.320.209 (27%) | 1.338.470 (14%) |
+| **SiLU** | **128.420 (3%)** | **4.954.314 (50%)** |
+| Somas residuais | 30.231 (1%) | 36.506 (0,4%) |
+| Concat, maxpool, upsample (CPU) | 2.974.543 (60%) | 2.994.758 (30%) |
+| Cabeça + NMS (CPU) | 519.229 (10%) | 518.056 (5%) |
+| **Total** | **4.972.632** | **9.842.104** |
+
+- A SiLU no Gemmini é 38,6× mais rápida que a tabela na CPU, e a rede inteira fica **1,98× mais
+  rápida**. O ganho é menor que o de uma camada (7,5×) porque as partes na CPU não mudam (Amdahl).
+- Com a i-SiLU no Gemmini, o gargalo passa a ser concat/maxpool/upsample na CPU (60%). Próximos
+  passos naturais: concat por endereçamento (a conv escreve direto na fatia do tensor concatenado)
+  e o maxpool do SPPF no Gemmini.
+- A pequena diferença nas convoluções (~1%) entre as versões vem do estado do cache/memória; o
+  código das convs é o mesmo.
+- A imagem é 128×128 para caber em algumas horas de simulação; em 640 a proporção entre as
+  partes pode mudar.
+- Os ciclos de cada parte são medidos com `read_cycles()` em volta de cada operação; os
+  checksums impressos não entram no total.
+
+Logs: `isilu/resultados_rtl/yolov5n_128_rtl.log`, `yolov5n_silucpu_128_rtl.log` e o esperado
+`yolov5n_128_esperado.txt`.
+
 ## Onde está cada parte
 
 Esta pasta (`isilu/`) fica no fork
@@ -262,6 +295,45 @@ make CONFIG=GemminiNormRocketConfig run-binary-fast LOADMEM=1 TIMEOUT_CYCLES=600
 O simulador roda a ~3 mil ciclos por segundo: o primeiro teste leva minutos, o
 `conv_isilu_ciclos` ~30 min e o `conv_isilu2` algumas horas (a referência da convolução na CPU
 é lenta). Os logs ficam em `output/chipyard.harness.TestHarness.GemminiNormRocketConfig/`.
+
+Para rodar a YOLOv5n completa no RTL, gere as duas versões com uma imagem pequena (ambiente
+`yolo`), copie para `bareMetalC/` e compile (ambiente do Chipyard). O `yolov5n_silucpu` já está
+no `Makefile`:
+
+```shell
+conda activate yolo
+cd ~/isilu
+python yolo_int.py gera --img ~/yolov5/data/images/bus.jpg --imgsz 128
+python yolo_int.py gera --img ~/yolov5/data/images/bus.jpg --imgsz 128 --silu cpu
+source ~/chipyard/env.sh
+T=~/chipyard/generators/gemmini/software/gemmini-rocc-tests
+cp gerado/yolov5n.c gerado/yolov5n_silucpu.c gerado/yolov5n_params.h $T/bareMetalC/
+cd $T && ./build.sh
+```
+
+Confira as duas no Spike (os tensores têm de ser iguais ao esperado) e rode no Verilator. As
+duas simulações podem rodar ao mesmo tempo (cada uma usa um núcleo e ~1 GB) e levam algumas
+horas cada:
+
+```shell
+cd ~/chipyard/sims/verilator
+B=../../generators/gemmini/software/gemmini-rocc-tests/build/bareMetalC
+nohup make CONFIG=GemminiNormRocketConfig run-binary-fast LOADMEM=1 TIMEOUT_CYCLES=150000000 \
+  BINARY=$B/yolov5n-baremetal > yolov5n_128_rtl.log 2>&1 &
+nohup make CONFIG=GemminiNormRocketConfig run-binary-fast LOADMEM=1 TIMEOUT_CYCLES=150000000 \
+  BINARY=$B/yolov5n_silucpu-baremetal > yolov5n_silucpu_128_rtl.log 2>&1 &
+```
+
+No fim de cada log saem as detecções e a tabela de ciclos por parte. Para conferir os tensores
+do RTL com o modelo:
+
+```shell
+for v in yolov5n yolov5n_silucpu; do
+  f=output/chipyard.harness.TestHarness.GemminiNormRocketConfig/$v-baremetal.log
+  diff <(grep "^T " $f) <(grep "^T " ~/isilu/gerado/yolov5n_esperado.txt) > /dev/null \
+    && echo "$v: IGUAIS" || echo "$v: DIFERENTES"
+done
+```
 
 ## Créditos
 

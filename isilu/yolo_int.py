@@ -12,6 +12,9 @@ Cinco usos:
 
 4) Gerar o programa C para o Spike (yolov5n_params.h, yolov5n.c, yolov5n_esperado.txt):
        python ~/isilu/yolo_int.py gera --img data/images/bus.jpg --imgsz 320
+   Com --silu cpu, gera yolov5n_silucpu.c: a mesma rede, mas a SiLU de cada conv e feita
+   na CPU por tabela de 256 entradas (montada aqui, offline). A saida e a mesma bit a bit,
+   entao serve de base para comparar ciclos (o yolov5n_params.h e o esperado nao mudam).
 
 5) Lote para o Spike (várias imagens num programa só, rodando sob o pk):
        python ~/isilu/yolo_int.py lote --n 128 --imgsz 640
@@ -270,6 +273,7 @@ class Percurso:
                 op["conv_scale"] = f32(S / s_mid)
                 op["s_mid"] = f32(s_mid)
                 op["isilu_scale"] = f32(ALPHA * float(f32(s_mid)) ** 3 / 2.0 / s_out)
+                op["s_out"] = s_out
                 self.programa.append(op)
         self.conta(nome, "estouros_isilu", est)
         return self.reg(nome, out), s_out
@@ -603,7 +607,10 @@ def gera(args):
     (saida / "yolov5n_params.h").write_text("\n".join(h))
 
     # --- yolov5n.c -----------------------------------------------------------
-    c = [f"// yolov5n.c — YOLOv5n inteira no Gemmini com i-SiLU (gerado por yolo_int.py gera; nao edite).",
+    silu_cpu = args.silu == "cpu"
+    nome_c = "yolov5n_silucpu.c" if silu_cpu else "yolov5n.c"
+    onde = "SiLU na CPU por tabela" if silu_cpu else "i-SiLU no Gemmini"
+    c = [f"// {nome_c} — YOLOv5n inteira, convs no Gemmini, {onde} (gerado por yolo_int.py gera; nao edite).",
          f"// Imagem {args.img}, {args.imgsz}x{args.imgsz}. Compare a saida com yolov5n_esperado.txt (compara_yolo.py).",
          "#include <stdint.h>", "#include <stddef.h>", "#include <stdio.h>", "#include <stdlib.h>",
          '#include "include/gemmini_testutils.h"', '#include "yolov5n_params.h"', '#include "yolo_cpu.h"', "",
@@ -611,11 +618,13 @@ def gera(args):
          "static int ck_ligado = CHECKSUMS;",
          "#define CK(nome, x, n) do { if (ck_ligado) checksum(nome, x, n); } while (0)", "",
          "static uint64_t c_conv = 0, c_isilu = 0, c_soma = 0, c_cpu = 0, c_cabeca = 0;", "",
+         "@LUTS@",
          "// A rede inteira, da imagem (t_img) ate as 3 saidas da cabeca",
          "static void rede(void) {",
          "  uint64_t t0, t1;",
          f'  CK("img", {cid("img")}, {p.tensores["img"].size});']
     niveis = []
+    luts = []
     for op in ops:
         t = op["op"]
         if t == "conv":
@@ -629,7 +638,12 @@ def gera(args):
                 c.append(f"      {entrada}, {w}, {b}, t_mid, NO_ACTIVATION, {fl(op['conv_scale'])}, 1, 0, 0, WS);")
                 c.append(f"  gemmini_fence();")
                 c.append(f"  t1 = read_cycles(); c_conv += t1 - t0;")
-                c.append(f"  tiled_isilu_auto({op['oh'] * op['ow']}, {op['oc']}, t_mid, {out}, {fl(op['s_mid'])}, {fl(op['isilu_scale'])}, WS);")
+                if silu_cpu:
+                    tab, _ = isilu_mvout(np.arange(-128, 128, dtype=np.int64), op["s_mid"], op["s_out"])
+                    luts.append(("lut_" + out[2:], tab))
+                    c.append(f"  silu_tabela(t_mid, {out}, {op['oh'] * op['ow'] * op['oc']}, lut_{out[2:]});")
+                else:
+                    c.append(f"  tiled_isilu_auto({op['oh'] * op['ow']}, {op['oc']}, t_mid, {out}, {fl(op['s_mid'])}, {fl(op['isilu_scale'])}, WS);")
                 c.append(f"  c_isilu += read_cycles() - t1;")
             else:
                 c.append(f"  t0 = read_cycles();")
@@ -671,6 +685,19 @@ def gera(args):
 
     c.append("}")
     c.append("")
+    i_luts = c.index("@LUTS@")
+    if silu_cpu:
+        bloco = ["// SiLU na CPU: uma tabela de 256 entradas por conv, indexada pela pre-ativacao INT8 + 128.",
+                 "// As tabelas sao montadas pelo gerador com o mesmo modelo bit a bit da i-SiLU (isilu.py).",
+                 "static void silu_tabela(const elem_t * in, elem_t * out, size_t n, const elem_t * lut) {",
+                 "  for (size_t i = 0; i < n; i++) out[i] = lut[in[i] + 128];",
+                 "}"]
+        for nome_l, tab in luts:
+            bloco.append(vetor_c("elem_t", nome_l, tab, alinhar="").rstrip("\n"))
+        bloco.append("")
+        c[i_luts:i_luts + 1] = bloco
+    else:
+        del c[i_luts]
     n_img = p.tensores["img"].size
     c.append("#ifdef __linux__")
     c.append("// Sob o pk, a memoria e virtual e as paginas dos vetores so existem depois do primeiro acesso")
@@ -736,13 +763,14 @@ def gera(args):
     c.append("  uint64_t total = c_conv + c_isilu + c_soma + c_cpu + c_cabeca;")
     c.append('  printf("ciclos: total %llu\\n", total);')
     c.append('  printf("  conv (Gemmini)          %llu\\n", c_conv);')
-    c.append('  printf("  i-SiLU (Gemmini, mvout) %llu\\n", c_isilu);')
+    rotulo = "SiLU (CPU, tabela)     " if silu_cpu else "i-SiLU (Gemmini, mvout)"
+    c.append(f'  printf("  {rotulo} %llu\\n", c_isilu);')
     c.append('  printf("  somas residuais         %llu\\n", c_soma);')
     c.append('  printf("  concat/maxpool/upsample %llu\\n", c_cpu);')
     c.append('  printf("  cabeca + NMS (CPU)      %llu\\n", c_cabeca);')
     c.append("  exit(0);")
     c.append("}")
-    (saida / "yolov5n.c").write_text("\n".join(c) + "\n")
+    (saida / nome_c).write_text("\n".join(c) + "\n")
 
     # --- esperado -------------------------------------------------------------
     e = []
@@ -762,7 +790,7 @@ def gera(args):
     print(f"{len(ops)} operações, {len(p.pesos_c)} convs, {len(produzidos)} tensores")
     print(f"detecções do modelo NumPy ({len(det)}): {', '.join(nomes[int(x)] for x in det[:, 5])}")
     tam = sum(f.stat().st_size for f in saida.glob("yolov5n*"))
-    print(f"arquivos em {saida}: yolov5n_params.h, yolov5n.c, yolov5n_esperado.txt ({tam / 1e6:.1f} MB)")
+    print(f"arquivos em {saida}: yolov5n_params.h, {nome_c}, yolov5n_esperado.txt ({tam / 1e6:.1f} MB)")
 
 # ---------------------------------------------------------------------------
 # Lote: várias imagens do coco128 para o Spike (sob o pk) + o que o modelo espera
@@ -842,6 +870,8 @@ def main():
     g.add_argument("--imgsz", type=int, default=320)
     g.add_argument("--plano", default=str(PLANO_PADRAO))
     g.add_argument("--saida", default=str(AQUI / "gerado"))
+    g.add_argument("--silu", choices=("gemmini", "cpu"), default="gemmini",
+                   help="onde fazer a SiLU: gemmini (i-SiLU, yolov5n.c) ou cpu (tabela, yolov5n_silucpu.c)")
     lo = sub.add_parser("lote")
     lo.add_argument("--weights", default="yolov5n.pt")
     lo.add_argument("--data", default="data/coco128.yaml")
