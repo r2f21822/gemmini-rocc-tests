@@ -90,8 +90,12 @@ modelo bit a bit). As convoluções estão no Gemmini nas duas. Nas duas versõe
   e o maxpool do SPPF no Gemmini.
 - A pequena diferença nas convoluções (~1%) entre as versões vem do estado do cache/memória; o
   código das convs é o mesmo.
-- A imagem é 128×128 para caber em algumas horas de simulação; em 640 a proporção entre as
-  partes pode mudar.
+- No RTL a rede rodou com **uma imagem** (`bus.jpg`, 128×128), pequena para caber em algumas
+  horas de simulação. Os ciclos quase não dependem do conteúdo da imagem: convs, i-SiLU, somas,
+  concat, maxpool e upsample fazem as mesmas contas para qualquer imagem do mesmo tamanho; só
+  a cabeça + NMS (~10%) varia com o número de caixas. A equivalência em muitas imagens está no
+  Spike (128 imagens do coco128 em 640×640, bit a bit, passo 5); o RTL mostra que o circuito dá
+  o mesmo resultado que o Spike. Em 640, a proporção entre as partes pode mudar.
 - Os ciclos de cada parte são medidos com `read_cycles()` em volta de cada operação; os
   checksums impressos não entram no total.
 
@@ -296,9 +300,11 @@ O simulador roda a ~3 mil ciclos por segundo: o primeiro teste leva minutos, o
 `conv_isilu_ciclos` ~30 min e o `conv_isilu2` algumas horas (a referência da convolução na CPU
 é lenta). Os logs ficam em `output/chipyard.harness.TestHarness.GemminiNormRocketConfig/`.
 
-Para rodar a YOLOv5n completa no RTL, gere as duas versões com uma imagem pequena (ambiente
-`yolo`), copie para `bareMetalC/` e compile (ambiente do Chipyard). O `yolov5n_silucpu` já está
-no `Makefile`:
+Para rodar a YOLOv5n completa no RTL, gere as duas versões para **uma imagem** (no exemplo,
+`bus.jpg` em 128×128, pequena para caber em algumas horas de simulação; para outra imagem, troque
+o `--img`). Cada simulação roda a rede uma vez, para essa imagem. A equivalência em muitas
+imagens (128 do coco128, em 640×640) foi feita no Spike, no passo 5. Use o ambiente `yolo` para
+gerar e o do Chipyard para compilar. O `yolov5n_silucpu` já está no `Makefile`:
 
 ```shell
 conda activate yolo
