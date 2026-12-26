@@ -109,41 +109,47 @@ Logs: `isilu/resultados_rtl/yolov5n_128_rtl.log`, `yolov5n_silucpu_128_rtl.log` 
 
 ## Onde está cada parte
 
-Esta pasta (`isilu/`) fica no fork
-[r2f21822/gemmini-rocc-tests](https://github.com/r2f21822/gemmini-rocc-tests/tree/isilu-yolo),
-branch `isilu-yolo`, feito a partir do `ucb-bar/gemmini-rocc-tests` (commit `7ac28e7`). No
-mesmo fork:
-
-- `include/gemmini.h`: a i-SiLU (`ISILU`, `isilu_consts`, `tiled_conv_auto_isilu`,
-  `tiled_isilu_auto`, `tiled_conv_auto_isilu2`) e a sigmoide (`ISIGMOID`, código 5);
-- `bareMetalC/`: os testes e a YOLO:
-
-| Teste | O que confere |
-|---|---|
-| `tiled_matmul_ws_isilu` | matmul + i-SiLU, Gemmini contra CPU |
-| `isilu_acc` | a i-SiLU sozinha, nos 4096 valores de q de -2048 a 2047 |
-| `conv_isilu` | conv + i-SiLU (um passo), três formatos de conv da YOLOv5n |
-| `conv_isilu2` | conv + i-SiLU em dois passos com escalas realistas; mostra o estouro de um passo |
-| `tiled_matmul_ws_isigmoid` | matmul + sigmoide (código 5, precisa do fork do libgemmini) |
-| `tiled_matmul_ws_igelu_spike` | o i-GELU original no Spike (o teste original sai sem testar) |
-| `yolov5n` | a YOLOv5n inteira (`yolov5n.c` + `yolo_cpu.h` + `yolov5n_params.h` gerado) |
-
-Em outro fork,
-[r2f21822/libgemmini](https://github.com/r2f21822/libgemmini/tree/isigmoid-spike), branch
-`isigmoid-spike` (a partir do `ucb-bar/libgemmini`, commit `ea8f7ed`), está a ativação sigmoide
-(código 5) no modelo do Gemmini para o Spike. A i-SiLU não precisa dele.
-
-Nesta pasta:
+### Pasta `isilu/` (scripts em Python e resultados)
 
 | Arquivo | O que faz |
 |---|---|
-| `isilu.py` | modelo NumPy da ativação do Gemmini (i-GELU / i-SiLU), bit a bit |
-| `isilu_torch.py` | i-SiLU em PyTorch, para medir o mAP |
-| `compara_spike.py` | compara a saída do teste `isilu_acc` no Spike com o modelo NumPy |
-| `yolo_int.py` | YOLOv5n inteira do jeito do Gemmini: calibração, mAP, teste e gerador do C |
-| `compara_yolo.py` | compara a saída da YOLO no Spike com o modelo NumPy |
-| `inspeciona_pt.py` | mostra como um `.pt` da YOLOv5 foi salvo/quantizado |
-| `val_py.patch` | linhas acrescentadas ao `val.py` da YOLOv5 (`ISILU=1` e `QINT=...`) |
+| `isilu.py` | Modelo de referência da i-SiLU em NumPy: calcula as constantes (`qb`, `qc`) a partir da escala e faz a mesma conta inteira do circuito i-GELU do Gemmini, bit a bit. É a "resposta certa" usada pelos outros scripts. |
+| `isilu_torch.py` | A i-SiLU em float (PyTorch), para trocar a SiLU da YOLOv5 e medir o efeito da aproximação no mAP (tarefa Y1). |
+| `yolo_int.py` | Script principal da YOLO inteira (INT8/INT32) do jeito do Gemmini. Subcomandos: `calibra` (escolhe as escalas de quantização e salva `yolov5n_q.pt`), `testa` (compara float × inteiro numa imagem), `gera` (escreve `yolov5n_params.h`, `yolov5n.c` ou, com `--silu cpu`, `yolov5n_silucpu.c`, e `yolov5n_esperado.txt`), `lote` (gera o arquivo com várias imagens e as saídas esperadas) e `instala` (usado pelo `val.py` para medir o mAP do modelo inteiro). |
+| `compara_spike.py` | Compara a saída dos testes da i-SiLU no Spike com o `isilu.py`, valor por valor, e conta os estouros de INT32 (tarefa Y2). |
+| `compara_yolo.py` | Compara a saída da `yolov5n` no Spike (checksum de cada tensor e detecções) com o `yolov5n_esperado.txt`. |
+| `compara_lote.py` | Compara a saída do lote (várias imagens rodando sob o `pk`) com o `lote_esperado.txt`, imagem por imagem. |
+| `inspeciona_pt.py` | Mostra o que há dentro de um arquivo `.pt` (tipo dos pesos, camadas). Foi usado para conferir o checkpoint da YOLOv5n. |
+| `val_py.patch` | Alteração no `val.py` da YOLOv5: com `ISILU=1`, troca a SiLU pela i-SiLU em float; com `QINT=...`, roda o modelo inteiro do `yolo_int.py`. |
+| `resultados_y2.txt` | Saídas guardadas dos testes da tarefa Y2 (i-SiLU no Spike, bit a bit com o modelo). |
+| `resultados_y3.txt` | Saídas guardadas da tarefa Y3 (YOLOv5n no Spike e mAP). |
+| `resultados_lote.txt` | Saída do lote de 128 imagens no Spike, comparada com o modelo. |
+| `resultados_rtl/` | Logs do Verilator (RTL): `tiled_matmul_ws_isilu-baremetal.log`, `conv_isilu2_rtl.log`, `conv_isilu_ciclos_rtl.log`, `yolov5n_128_rtl.log`, `yolov5n_silucpu_128_rtl.log` e o esperado da rede, `yolov5n_128_esperado.txt`. |
+
+### Pasta `bareMetalC/` (testes em C que rodam no Spike e no Verilator)
+
+| Arquivo | O que faz |
+|---|---|
+| `tiled_matmul_ws_isilu.c` | Matmul 30×30×30 com a i-SiLU no Gemmini, comparado com a CPU. |
+| `isilu_acc.c` | Passa 4.096 valores do acumulador pela i-SiLU no Gemmini e imprime as saídas, para o `compara_spike.py`. |
+| `conv_isilu.c` | Três convoluções de formatos diferentes com a i-SiLU em um passo, Gemmini comparado com a CPU. |
+| `conv_isilu2.c` | Convolução com a i-SiLU em dois passos nas escalas reais da YOLOv5n, Gemmini comparado com a CPU; mostra também o estouro do jeito de um passo. |
+| `conv_isilu_ciclos.c` | Ciclos de uma camada (conv 20×20×32 → 32) com a SiLU no Gemmini, na CPU por tabela e na CPU pela conta inteira; confere que as três dão a mesma saída. |
+| `tiled_matmul_ws_isigmoid.c` | Matmul com a sigmoide (código de ativação 5, só no Spike). |
+| `tiled_matmul_ws_igelu_spike.c` | Matmul com o i-GELU original, para conferir o Spike. |
+| `yolov5n.c` | YOLOv5n completa com a i-SiLU no Gemmini (gerado pelo `yolo_int.py gera`). |
+| `yolov5n_silucpu.c` | A mesma rede com a SiLU na CPU por tabela (gerado com `gera --silu cpu`), para comparar ciclos. |
+| `yolo_cpu.h` | Partes da rede que rodam na CPU: concat, maxpool, upsample, decodificação + NMS e o checksum dos tensores. |
+
+O `yolov5n_params.h` (pesos, imagem e buffers) é gerado pelo `gera` e não fica no repositório.
+
+### Outros arquivos e repositórios
+
+| Onde | O que faz |
+|---|---|
+| `include/gemmini.h` | Acrescenta a ativação `ISILU` (o i-GELU do Gemmini com as constantes da SiLU), `isilu_consts`, a i-SiLU na referência da CPU (`scale_and_sat`) e as funções `tiled_conv_auto_isilu`, `tiled_isilu_auto` e `tiled_conv_auto_isilu2` (dois passos). |
+| [r2f21822/libgemmini](https://github.com/r2f21822/libgemmini/tree/isigmoid-spike), branch `isigmoid-spike` | Modelo do Gemmini no Spike com a sigmoide (código 5). A i-SiLU não precisa de mudança no Spike. |
+| [r2f21822/gemmini](https://github.com/r2f21822/gemmini/tree/isilu-norm), branch `isilu-norm` | `GemminiNormRocketConfig`: o Gemmini padrão com o circuito de normalização (i-GELU) ligado, para o Verilator. |
 
 ## Como rodar a YOLO com a i-SiLU
 
