@@ -42,6 +42,11 @@ Simulação ciclo a ciclo do RTL do Gemmini, com a configuração `GemminiNormRo
 branch `isilu-norm` em [r2f21822/gemmini](https://github.com/r2f21822/gemmini/tree/isilu-norm)).
 Os logs estão em `isilu/resultados_rtl/`.
 
+Os três primeiros testes abaixo são **isolados**: cada um roda uma única operação (um matmul
+ou uma camada de convolução + i-SiLU) com dados aleatórios, e só as escalas imitam as da
+YOLOv5n quantizada. A **rede completa**, com os pesos reais e uma imagem, está na subseção
+"YOLOv5n completa no RTL".
+
 **Correção.** A saída do RTL é idêntica à do Spike e à referência da CPU:
 
 | Teste | O que faz | Resultado no RTL |
